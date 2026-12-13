@@ -2,7 +2,7 @@
 
 Reveal gives Android apps a way to control the eight RGB lights around the flash on a Pixel 11 Pro, Pro XL or Pro Fold. **Reveal Hi** is the everyday companion app and a full example of the public protocol. Both apps use Kotlin and Jetpack Compose. The SDK is a Java Android library that works from Kotlin or Java.
 
-**Experimental development build · 0.1.0**. The renderer targets Android 17 (API 37). You can try Reveal Hi’s interactive preview on Android 8 or newer, even without a connected ring. This fork still needs physical testing on the Pixel models above.
+**Experimental development build · 0.1.1**. The renderer targets Android 17 (API 37). You can try Reveal Hi’s interactive preview on Android 8 or newer, even without a connected ring. On a Pixel 11 Pro XL the Shizuku renderer detected all eight LEDs. Visible output and timing still need physical verification.
 
 | Component | Purpose |
 | --- | --- |
@@ -21,9 +21,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 ```
 
-1. **Open Reveal** once. Choose one renderer in **Setup**. On a stock phone, start [Shizuku](https://shizuku.rikka.app/) via wireless debugging and approve Reveal. Alternatively, use the ADB command shown in Setup or run `./scripts/start-helper.sh` from the repository. A rooted phone can also use the existing root backend. Restart Shizuku or the ADB helper after reboot.
+1. **Open Reveal** once. Choose one renderer in **Setup**. On a stock phone, start [Shizuku](https://shizuku.rikka.app/) via wireless debugging and approve Reveal if prompted. If **Start** crashes on Android 17, use [Shizuku’s ADB starter](https://github.com/RikkaApps/Shizuku/releases/tag/v13.6.0) from an authorized computer. Alternatively, use the ADB command shown in Setup or run `./scripts/start-helper.sh` from the repository. A rooted phone can also use the existing root backend. Restart Shizuku or the ADB helper after reboot.
 2. Turn on the switch in **Live**. Check that the renderer reports eight LEDs. For a quiet baseline, leave ambient lighting off. Avoid running a second HiLight controller or duplicating notification rules across the two apps.
-3. **Open Reveal Hi → Ring → Allow access**. Confirm the package `io.github.dappermint.reveal.hi` in Reveal. Tap **Play pattern**. Revoke a grant at any time in **Reveal → Setup → Connected apps**.
+3. **Open Reveal Hi → Ring**. If you see **Allow access**, tap it and confirm `io.github.dappermint.reveal.hi` in Reveal. Tap **Play pattern**. Manage access in **Reveal → Setup → Connected apps**. A [managed installation](docs/SDK.md#managed-installations) can preapprove Reveal Hi.
 4. For automatic lights, enable **Background monitoring** in Reveal Hi. In **Alerts**, grant Android notification access for calls, messages, progress and flip-to-quiet. Monitoring is user-started and has a Stop action. It must be started again after a reboot.
 
 Android restricts direct device light control. Only the host’s helper needs elevated access. The SDK has no privileged permission, account, network or API key requirement. See [the upstream hardware findings](https://github.com/DhananjayBhosale/hilight-studio/blob/d9cf449561782032a49e4d3e9983fa64c0235b16/docs/TECHNICAL.md) for the permission and device details.
@@ -45,7 +45,7 @@ val orbit = Effect.rotate(route, 125, false, 3)
 val request = client.play(orbit)  // After the READY callback
 ```
 
-The [SDK guide](docs/SDK.md) covers installation, consent, session lifetime, Java and Kotlin examples, the wire format, and checking your integration on a phone. Run `bash scripts/build-toolkit.sh` to build `build/reveal-0.1.0.zip` with both APKs, an AAR, SDK sources and a standalone Reveal Hi project. See [building and signing](docs/RELEASING.md) for verification commands.
+The [SDK guide](docs/SDK.md) covers installation, consent, session lifetime, Java and Kotlin examples, the wire format, and checking your integration on a phone. Run `bash scripts/build-toolkit.sh` to build `build/reveal-0.1.1.zip` with both APKs, an AAR, SDK sources and a standalone Reveal Hi project. See [building and signing](docs/RELEASING.md) for verification commands.
 
 ## Privacy and hardware limits
 

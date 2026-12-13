@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Optional managed grant for the same-signed companion. Other SDK clients use AccessActivity. -->
+    <permission
+        android:name="io.github.dappermint.reveal.permission.CONTROL_LIGHTS"
+        android:label="@string/sdk_permission_label"
+        android:description="@string/sdk_permission_description"
+        android:protectionLevel="dangerous" />
+
     <!-- Optional "while app is open" rules: user grants this in
          Settings > Apps > Special app access > Usage access. -->
     <uses-permission

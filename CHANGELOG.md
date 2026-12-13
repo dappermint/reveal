@@ -1,5 +1,10 @@
 # Changelog
 
+## Reveal 0.1.1 · Development build
+
+- Added an Android light-control permission for same-signed Reveal Hi installations. Connected apps shows when Android manages access and links to its settings.
+- Kept the public SDK at 0.1.0 and the wire protocol at v1.
+
 ## Reveal 0.1.0 · Development build
 
 - Added a host with separate app identity, user consent, revocable per-installation grants and a bounded light service.

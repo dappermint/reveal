@@ -5,13 +5,15 @@ cd "$(dirname "$0")/.."
 
 ./gradlew :app:assembleDebug :sample:assembleDebug :sdk:assembleRelease :sdk:sourceReleaseJar
 version=$(sed -n 's/^        version = "\([^"]*\)"/\1/p' sdk/build.gradle.kts)
+app_version=$(sed -n 's/^        versionName = "\([^"]*\)"/\1/p' app/build.gradle.kts)
 test -n "$version"
+test -n "$app_version"
 
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/reveal-kit.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 example="$stage/Reveal-Hi"
-archive="$PWD/build/reveal-$version.zip"
+archive="$PWD/build/reveal-$app_version.zip"
 mkdir -p "$example/sample/libs" "$stage/docs"
 cp app/build/outputs/apk/debug/app-debug.apk "$stage/reveal-debug.apk"
 cp sample/build/outputs/apk/debug/sample-debug.apk "$stage/reveal-hi-debug.apk"

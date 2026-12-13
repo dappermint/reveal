@@ -1,6 +1,6 @@
 # Reveal SDK · protocol 1
 
-The SDK is an Android library for Java and Kotlin. It requires API 26 or later. Physical output also requires an approved connection to Reveal on a supported Android 17 Pixel. The library adds a package visibility query for Reveal, with no application permissions. All examples target the 0.1.0 development build.
+The SDK is an Android library for Java and Kotlin. It requires API 26 or later. Physical output also requires an approved connection to Reveal on a supported Android 17 Pixel. The library adds a package visibility query for Reveal, with no application permissions. These examples use SDK 0.1.0 and work with Reveal 0.1.1.
 
 ## Add the SDK
 
@@ -170,6 +170,21 @@ Use the main thread for SDK calls. All callbacks arrive asynchronously on that t
 
 Only one client plays at a time. Do not stream one Binder request per animation frame. Send the entire effect once. For live gauges, coalesce readings and give each update a finite lifetime. The ADB transport polls, so a very short request can expire in transit. `stop()` cancels only this connection’s output. `close()` also unbinds, drops future callbacks and is safe to call twice. Binder death triggers host cleanup.
 
+## Managed installations
+
+Starting with Reveal and Reveal Hi 0.1.1, an administrator can approve the companion through Android. Install both APKs with the same signer. For example, on a device managed through ADB, run these commands after installing Shizuku, Reveal and Reveal Hi.
+
+```sh
+adb shell pm grant --user 0 io.github.dappermint.reveal moe.shizuku.manager.permission.API_V23
+adb shell pm grant --user 0 io.github.dappermint.reveal.hi io.github.dappermint.reveal.permission.CONTROL_LIGHTS
+```
+
+Start Shizuku separately. Its manager may also prompt for approval, especially on Android 17. Only Reveal needs access to Shizuku.
+
+Reveal checks the light permission on every request. It also requires the single package `io.github.dappermint.reveal.hi` on the calling UID and an exact match to Reveal’s current signing certificates. Other SDK clients use the normal access screen. The host still controls playback through **Live**.
+
+To remove managed access, remove the grant from the device policy and revoke `CONTROL_LIGHTS` in Android or with `adb shell pm revoke --user 0 io.github.dappermint.reveal.hi io.github.dappermint.reveal.permission.CONTROL_LIGHTS`. An earlier manual approval stays separate. Remove it in **Reveal → Setup → Connected apps** to withdraw both grants.
+
 ## Protocol v1
 
 The explicit host package is `io.github.dappermint.reveal`. Its exported components are `.AccessActivity` and `.RevealService`. The two [AIDL interfaces](https://github.com/dappermint/reveal/tree/main/sdk/src/main/aidl/io/github/dappermint/reveal/sdk) are one-way. The listener Binder paired with the calling UID identifies a session. Keep it stable across requests.
@@ -181,7 +196,7 @@ The explicit host package is `io.github.dappermint.reveal`. Its exported compone
 
 ## On-device checks
 
-1. With no host installed, open Reveal Hi and check the preview and composer. Install Reveal and verify the first request needs consent. Cancel once, then allow and check for eight channels.
+1. With no host installed, open Reveal Hi and check the preview and composer. Install Reveal without a managed grant and verify the first request needs consent. Cancel once, then allow and check for eight channels.
 2. Choose Orbit and check the ordinal direction. Verify split progress at 0, 50 and 100 percent. Press Stop mid-effect, disable Live and revoke access during separate plays. Each should release the app’s output.
 3. Try both Shizuku and ADB separately. Test a screen-off timer and a notification with the phone face down. Note any delay after deep sleep. Compare visible light with Setup diagnostics after startup, playback and cancellation.
 4. Mark two sources essential, dismiss each notification and check segment redistribution. Turn off monitoring and confirm flip-to-quiet is released. Test music permission denial, beat export and import on a second installation.

@@ -7,4 +7,8 @@
     <string name="sdk_scope">Reveal がオンの間、このアプリはバックグラウンドでもライトの色とアニメーションを操作できます。通知の内容やデバッグ権限は共有されません。許可は Reveal の設定で管理できます。</string>
     <string name="sdk_allow">ライトの操作を許可</string>
     <string name="sdk_decline">キャンセル</string>
+    <string name="sdk_permission_label">Reveal で HiLight リングを操作</string>
+    <string name="sdk_permission_description">Reveal がオンのとき、バックグラウンドでも背面のライトに色やアニメーションを表示します。</string>
+    <string name="sdk_managed">Android が Reveal Hi にリングの操作を許可しています。アプリ設定で権限を管理できます。</string>
+    <string name="sdk_settings">Reveal Hi の設定を開く</string>
 </resources>

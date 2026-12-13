@@ -7,4 +7,8 @@
     <string name="sdk_scope">This app can display colors and animations while Reveal is on, including in the background. It receives no notification contents or debugging access. Manage access in Reveal under Setup.</string>
     <string name="sdk_allow">Allow light control</string>
     <string name="sdk_decline">Cancel</string>
+    <string name="sdk_permission_label">Control the HiLight ring through Reveal</string>
+    <string name="sdk_permission_description">Play colors and animations on the rear lights while Reveal is enabled, including in the background.</string>
+    <string name="sdk_managed">Android grants Reveal Hi access to the ring. Manage this permission in its app settings.</string>
+    <string name="sdk_settings">Open Reveal Hi settings</string>
 </resources>
