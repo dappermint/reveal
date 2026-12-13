@@ -1563,6 +1563,7 @@ class ShizukuBackend(private val ctx: Context) : Backend {
                 uid = o.optInt("uid", -1),
                 owner = "shizuku",
                 ledCount = o.optInt("ledCount", 0),
+                pixelFinish = PixelFinish.fromStatus(o),
                 sessionOpen = o.optBoolean("session", false),
                 blackClearPending = o.optBoolean("blackClearPending", false),
                 blackClearTerminal = o.optBoolean("blackClearTerminal", false),
@@ -1604,7 +1605,6 @@ class ShizukuBackend(private val ctx: Context) : Backend {
                 ambientRemainingMs = o.optLong("ambientRemainingMs", 0),
                 ambientHeld = o.optBoolean("ambientHeld", false),
                 resting = o.optBoolean("resting", false),
-                dutyPct = o.optInt("dutyPct", 0),
                 appliedStateRevision = o.optLong("appliedStateRevision", 0),
                 receivedStateRevision = o.optLong(
                     "receivedStateRevision",

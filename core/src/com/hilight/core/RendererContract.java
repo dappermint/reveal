@@ -15,10 +15,10 @@ public final class RendererContract {
     public static final int CONTRACT_VERSION = 1;
 
     /** Monotonic revision of code loaded into the privileged renderer process. */
-    public static final int IMPLEMENTATION_REVISION = 10;
+    public static final int IMPLEMENTATION_REVISION = 11;
 
     /** Version of the JSON status document emitted by {@link Engine#status()}. */
-    public static final int STATUS_SCHEMA_VERSION = 6;
+    public static final int STATUS_SCHEMA_VERSION = 7;
 
     /** Identifies the bounded post-release black-clear strategy under test in v1.0.9. */
     public static final int CLEAR_ALGORITHM_VERSION = ForcedBlackClear.STRATEGY_VERSION;

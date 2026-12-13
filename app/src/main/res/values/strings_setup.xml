@@ -18,17 +18,14 @@
 
     <!-- Auto-off. The trailing readout and the slider badge both come from the shared duration
          strings, so only the prose is here. -->
-    <string name="setup_category_connection">Connection and permissions</string>
+    <string name="setup_category_connection">Light connection</string>
     <string name="setup_category_lighting">When lights show</string>
     <string name="setup_category_troubleshooting">Testing and diagnostics</string>
     <string name="setup_category_app">App</string>
-    <string name="setup_category_connected">Ready</string>
-    <string name="setup_category_needs_attention">Needs attention</string>
     <string name="setup_category_expanded">Expanded</string>
     <string name="setup_category_collapsed">Collapsed</string>
     <string name="setup_auto_off_title">Auto-off</string>
-    <string name="setup_auto_off_body">App rules still work after the always-on look switches off.</string>
-    <string name="setup_auto_off_protection">Brightness eases down after 10 s of light, and the array rests if lit for over half of 10 minutes.</string>
+    <string name="setup_auto_off_body">Choose how long ambient light stays on. Alerts can still light up your phone afterward.</string>
     <string name="setup_stay_on_for">Stay on for</string>
 
     <!-- The two-step warning shown before the array may stay lit for minutes at a time. The first
@@ -59,9 +56,9 @@
     <string name="setup_percent">%1$d%%</string>
 
     <!-- Privileged access. The three transport names themselves are in strings_common.xml. -->
-    <string name="setup_privileged_title">Privileged access</string>
-    <string name="setup_privileged_body">Choose how the renderer starts.</string>
-    <string name="setup_transport_auto_note">Prefers Shizuku, falls back to ADB.</string>
+    <string name="setup_privileged_title">Connection method</string>
+    <string name="setup_privileged_body">Android requires a helper to control the rear lights.</string>
+    <string name="setup_transport_auto_note">Auto tries Shizuku first. Choose ADB for computer setup.</string>
 
     <!-- The Shizuku card. Its title reuses transport_shizuku: the card is named after the transport.
          The pill words describe the connection, not the app, so they are lower case. -->
@@ -71,16 +68,15 @@
     <string name="shizuku_state_not_running">not running</string>
     <string name="shizuku_state_not_installed">not installed</string>
     <string name="shizuku_state_failed">failed</string>
-    <string name="shizuku_reattach_note">After Shizuku restarts (or a reboot), reopen this app once to reattach.</string>
     <string name="shizuku_not_installed_body">No computer needed — start it via Wireless debugging.</string>
     <string name="shizuku_get">Get Shizuku</string>
-    <string name="shizuku_not_running_body">Start it under Wireless debugging after each reboot.</string>
+    <string name="shizuku_not_running_body">Start Shizuku with wireless debugging or a computer, then reopen Reveal.</string>
     <string name="shizuku_open">Open Shizuku</string>
     <string name="shizuku_check_again">Check again</string>
     <string name="shizuku_restart_app">Restart app</string>
     <string name="shizuku_needs_permission_body">Shizuku is running, so approve this app.</string>
     <string name="shizuku_request_access">Request access</string>
-    <string name="shizuku_connected_body">Renderer running in Shizuku\'s shell-UID process.</string>
+    <string name="shizuku_connected_body">Shizuku is connected. Start it again after restarting your phone.</string>
     <string name="shizuku_disconnect">Disconnect</string>
     <!-- Fallback for when the backend has no error of its own to report. -->
     <!-- Failures HiLight diagnoses itself. Anything the framework hands us keeps its own wording,
@@ -111,8 +107,7 @@
     <!-- Notification access. The pill words are shared with usage access below. -->
     <string name="setup_notif_title">Notification access</string>
     <string name="setup_state_granted">granted</string>
-    <string name="setup_state_needed">needed</string>
-    <string name="setup_notif_body">Lets rules see which app notified you.</string>
+    <string name="setup_notif_body">For notification rules you create in Reveal. Reveal Hi has its own notification access.</string>
     <string name="setup_open_notif_access">Open notification access</string>
     <string name="setup_inspector_body">Shows what Reveal reads from each notification, without message text.</string>
     <string name="setup_inspector_button">Notification inspector</string>
@@ -187,4 +182,13 @@
     <string name="setup_root_error_body">Root couldn\'t start, so retry or use another method.</string>
     <string name="setup_root_retry">Retry root</string>
 
+    <string name="setup_rules_access">App rule permissions</string>
+    <string name="setup_allow_notifications">Allow Reveal notifications</string>
+    <string name="adb_show_command">View command</string>
+    <string name="adb_hide_command">Hide command</string>
+    <string name="setup_shortcuts">Quick Settings</string>
+    <string name="setup_tile_body">Turn the lights on or off without opening Reveal.</string>
+    <string name="setup_tile_add">Add Reveal tile</string>
+    <string name="setup_tile_added">Reveal is in Quick Settings.</string>
+    <string name="setup_tile_manual">To add it manually, swipe down twice and edit your Quick Settings.</string>
 </resources>

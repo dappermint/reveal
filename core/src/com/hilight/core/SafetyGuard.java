@@ -152,8 +152,4 @@ final class SafetyGuard {
     boolean isResting() {
         return resting;
     }
-
-    int dutyPercent() {
-        return (int) (100.0 * litMsInWindow / (dutyWindowMs * maxDuty));
-    }
 }

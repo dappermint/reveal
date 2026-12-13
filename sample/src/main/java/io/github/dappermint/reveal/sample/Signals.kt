@@ -3,7 +3,9 @@ package io.github.dappermint.reveal.sample
 import io.github.dappermint.reveal.sdk.Effect
 import io.github.dappermint.reveal.sdk.Frame
 
-internal data class Source(val pkg: String, val channel: String = "", val person: String = "", val label: String = "") {
+internal data class Source(val pkg: String, val channel: String = "", val person: String = "", val label: String = "",
+    val channelLabel: String = "", val incoming: Boolean = false,
+) {
     fun match(options: Options): Rule? {
         val rules = options.rules.filter { it.pkg == pkg }
         return rules.firstOrNull { person.isNotEmpty() && it.scope == person }
@@ -30,17 +32,17 @@ internal class Signals {
         val rgb = rule?.color ?: o.color
         if (n.incoming) return if (o.calls && previous?.incoming != true) call(n, o) else null
         if (n.percent != null) {
-            if (!o.progress || previous?.percent == n.percent) return null
+            if (!o.progress || previous?.percent == n.percent || n.percent == 0) return null
             return Cue(n.key, "Live progress", 40, Effect.hold(Frame.progress(n.percent.toDouble(), rgb, false), 3500))
         }
-        if (!o.notifications || n.ongoing || (!n.audible && rule == null) ||
+        if (!o.notifications || (o.onlyEssential && rule?.essential != true) || n.ongoing || (!n.audible && rule == null) ||
             previous != null && n.stamp <= previous.stamp) return null
         return Cue(n.key, "Notification", 70, (rule?.look ?: o.alerts).effect(rgb, o.score))
     }
 
     private fun call(n: Notice, o: Options): Cue {
         val rule = n.source.match(o)
-        return Cue(n.key, "Incoming call", 90, (rule?.look ?: o.ringing).effect(rule?.color ?: o.color, o.score))
+        return Cue(n.key, "Incoming call", 90, (rule?.look ?: o.ringing).effect(rule?.color ?: o.callColor ?: o.color, o.score))
     }
 
     fun ringing(o: Options): Cue? = if (!o.calls) null else active.values.lastOrNull {
@@ -74,20 +76,38 @@ internal class Focus {
         private set
     var waiting = false
         private set
+    private var pausedLeft = 0L
+    val paused get() = pausedLeft > 0
     private var next = 0L
     val running get() = total > 0
 
     fun start(now: Long, ms: Long, onFlip: Boolean) {
         require(ms in 1000..86_400_000)
+        pausedLeft = 0
         waiting = onFlip
         total = ms
         deadline = if (waiting) 0L else now + ms
         next = now
     }
-    fun cancel() { waiting = false; total = 0; deadline = 0 }
+    fun left(now: Long): Long = when {
+        waiting -> total
+        paused -> pausedLeft
+        else -> (deadline - now).coerceAtLeast(0)
+    }
+
+    fun togglePause(now: Long) {
+        if (!running || waiting) return
+        if (paused) {
+            deadline = now + pausedLeft
+            pausedLeft = 0
+            next = now
+        } else pausedLeft = left(now)
+    }
+
+    fun cancel() { waiting = false; total = 0; deadline = 0; pausedLeft = 0 }
 
     fun tick(now: Long, down: Boolean, rgb: Int): Cue? {
-        if (!running || waiting && !down) return null
+        if (!running || paused || waiting && !down) return null
         if (waiting) { waiting = false; deadline = now + total }
         val left = deadline - now
         if (left <= 0) {

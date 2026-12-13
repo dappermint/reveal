@@ -64,6 +64,42 @@ class SignalsTest {
         assertNull(timer.tick(201_000, false, 0xff))
     }
 
+    @Test fun pausedTimerFreezesAcrossSleepAndFinishesOnce() {
+        val timer = Focus()
+        timer.start(1_000, 10_000, false)
+        timer.togglePause(5_000)
+        assertTrue(timer.paused)
+        assertEquals(6_000, timer.left(100_000))
+        assertNull(timer.tick(100_000, false, 1))
+        timer.togglePause(100_000)
+        assertEquals(6_000, timer.tick(100_000, false, 1)?.effect?.durationMs())
+        assertEquals("finished", timer.tick(106_000, false, 1)?.owner)
+        assertNull(timer.tick(107_000, false, 1))
+    }
+
+    @Test fun essentialOnlyKeepsCallAndProgressPreferencesIndependent() {
+        val selected = options.copy(onlyEssential = true, ringing = Look.STEADY, callColor = colors[6])
+        val signals = Signals()
+        val ordinary = Notice("a", Source("news"), 1)
+        assertNull(signals.post(ordinary, selected))
+        assertEquals(70, signals.post(ordinary.copy(source = source, stamp = 2), selected)?.priority)
+        val call = signals.post(Notice("b", Source("dialer"), 2, incoming = true), selected)
+        assertEquals(Frame.fill(colors[6]), call!!.effect.sample(0))
+        assertEquals(40, signals.post(Notice("c", Source("ride"), 3, percent = 40), selected)?.priority)
+        assertEquals(selected, Options.load(selected.encode()))
+    }
+
+    @Test fun olderSavedColorsKeepTheirMeaningWhenNewFieldsAreMissing() {
+        val existing = options.copy(color = colors[5], brightness = 43)
+        val json = org.json.JSONObject(existing.encode())
+        listOf("onlyEssential", "callColor", "followSystem").forEach { json.remove(it) }
+        assertEquals(existing, Options.load(json.toString()))
+        val singleColor = existing.copy(alerts = Look.STEADY)
+        assertEquals(Frame.fill(colors[5]).dim(.43), singleColor.previewFrame())
+        assertEquals(Frame.BLACK, existing.copy(alerts = Look.COMPOSED, score =
+            Score(steps = List(8) { Frame.BLACK })).previewFrame())
+    }
+
     @Test fun sundayNightExtendsIntoMonday() {
         val quiet = Bedtime(1 shl 6)
         assertTrue(quiet.includes(6, 23 * 60))

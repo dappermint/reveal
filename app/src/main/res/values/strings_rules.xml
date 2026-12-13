@@ -17,8 +17,7 @@
 
     <!-- The screen itself -->
     <string name="rules_section_title">Per-app rules</string>
-    <string name="rules_intro_apps">Choose an app, then what HiLight does when it notifies you — or while it is open.</string>
-    <string name="rules_intro_messaging">Messaging apps go one step further: a colour for a single contact or chat.</string>
+    <string name="rules_intro_apps">Choose a light for an app, a notification or a conversation.</string>
     <string name="rules_add">Add app rule</string>
 
     <!-- One rule card. The summary line is "pattern · when it fires": %1$s is a pattern name from
@@ -164,7 +163,7 @@
     </plurals>
 
     <!-- Privacy activity rules -->
-    <string name="privacy_section_title">Privacy activity</string>
+    <string name="privacy_section_title">Camera and microphone lights</string>
     <string name="privacy_intro">Use HiLight while Android reports that the microphone or camera is active.</string>
     <string name="privacy_default_summary">Default: 10 s on, 10 s rest, for at most 1 minute.</string>
     <string name="privacy_add">Add privacy activity</string>
@@ -206,4 +205,5 @@
     <string name="rules_repeat_sleep_hint">Reminders may be late while the phone sleeps, and missed ones never pile up.</string>
     <string name="rules_repeat_pulse_hint">Longer pulses need a longer interval, so the array stays dark at least 80% of the time.</string>
     <string name="rules_keyword_summary">Text contains: %1$s</string>
+    <string name="rules_backup">Import or export rules</string>
 </resources>

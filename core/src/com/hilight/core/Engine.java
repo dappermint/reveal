@@ -75,6 +75,7 @@ public final class Engine {
 
     private Thread thread;
     private volatile boolean running;
+    private volatile String pixelFinish;
 
     private JSONObject state = new JSONObject();
     private JSONObject alert;
@@ -114,6 +115,10 @@ public final class Engine {
                 android.os.SystemClock::elapsedRealtime,
                 new SafetyGuard()
         );
+        // One read in the privileged process, independent of startup, frame and status deadlines.
+        Thread detectFinish = new Thread(() -> pixelFinish = HardwareFinish.detect(), "hilight-finish");
+        detectFinish.setDaemon(true);
+        detectFinish.start();
     }
 
     /** Host-test constructor for the renderer/session boundary. */
@@ -328,6 +333,7 @@ public final class Engine {
                 o.put("uid", processUid());
                 o.put("ts", System.currentTimeMillis());
                 o.put("ledCount", lights.ledCount());
+                o.put("pixelFinish", pixelFinish);
                 o.put("session", lights.isSessionOpen());
                 o.put("blackClearPending", lights.isBlackClearPending());
                 o.put("blackClearTerminal", lights.isBlackClearTerminal());
@@ -354,7 +360,6 @@ public final class Engine {
                 o.put("ambientRemainingMs", gate.ambientRemainingMs(elapsedRealtimeClock.nowMs()));
                 o.put("ambientHeld", gate.isAmbientHeld());
                 o.put("resting", safety.isResting());
-                o.put("dutyPct", safety.dutyPercent());
                 o.put("receivedStateRevision", appliedStateRevision);
                 // Kept for older app builds. Historically this meant the state parser had accepted
                 // the document; it was never proof that the render thread had released the LEDs.

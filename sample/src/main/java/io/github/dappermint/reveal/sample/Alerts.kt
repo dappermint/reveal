@@ -2,6 +2,8 @@ package io.github.dappermint.reveal.sample
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Person
+import android.content.Context
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -49,17 +51,20 @@ class Alerts : NotificationListenerService() {
             val call = if (Build.VERSION.SDK_INT >= 34 && e.containsKey(Notification.EXTRA_CALL_TYPE)) {
                 e.getInt(Notification.EXTRA_CALL_TYPE) == Notification.CallStyle.CALL_TYPE_INCOMING
             } else n.category == Notification.CATEGORY_CALL && n.fullScreenIntent != null
-            val max = e.getInt(Notification.EXTRA_PROGRESS_MAX)
-            val progress = if (max > 0 && !e.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE))
-                (100L * e.getInt(Notification.EXTRA_PROGRESS) / max).coerceIn(0, 100).toInt() else null
-            val title = if (call || n.category == Notification.CATEGORY_MESSAGE)
-                e.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()?.take(64).orEmpty() else ""
+            val progress = notificationProgress(this, n)
+            val callerName = if (call && Build.VERSION.SDK_INT >= 33)
+                e.getParcelable(Notification.EXTRA_CALL_PERSON, Person::class.java)?.name else null
+            val title = if (call || n.category == Notification.CATEGORY_MESSAGE ||
+                n.category == Notification.CATEGORY_MISSED_CALL)
+                (callerName ?: e.getCharSequence(Notification.EXTRA_TITLE))?.toString()?.trim()?.take(64).orEmpty() else ""
             val conversation = when {
                 !n.shortcutId.isNullOrBlank() -> "chat:" + n.shortcutId
                 title.isNotBlank() -> "person:$title"
                 else -> ""
             }
-            val source = Source(sbn.packageName, n.channelId?.let { "channel:$it" }.orEmpty(), conversation, title)
+            val channel = if (ranked) rank.channel?.name?.toString()?.take(64).orEmpty() else ""
+            val source = Source(sbn.packageName, n.channelId?.let { "channel:$it" }.orEmpty(),
+                conversation, title, channel, incoming = call)
             val stamp = if (n.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0) 0L
                 else n.`when`.takeIf { it > 0 } ?: sbn.postTime
             Notice(sbn.key, source, stamp, call, sbn.isOngoing, progress,
@@ -71,4 +76,24 @@ class Alerts : NotificationListenerService() {
         }
         hi.posted(notice, replay)
     }
+}
+
+/** Only use numeric progress supplied by the publisher. No ETA or notification text parsing. */
+internal fun notificationProgress(context: Context, n: Notification): Int? {
+    fun percent(value: Int, max: Int): Int? =
+        if (max <= 0 || value < 0) null else (value * 100L / max).coerceAtMost(100).toInt()
+
+    val extras = n.extras
+    if (extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return null
+    if (Build.VERSION.SDK_INT >= 36 &&
+        extras.getString(Notification.EXTRA_TEMPLATE) == Notification.ProgressStyle::class.java.name) {
+        val style = runCatching {
+            Notification.Builder.recoverBuilder(context, n).style as? Notification.ProgressStyle
+        }.getOrNull()
+        if (style != null) {
+            if (style.isProgressIndeterminate) return null
+            return percent(style.progress, style.progressMax)
+        }
+    }
+    return percent(extras.getInt(Notification.EXTRA_PROGRESS, -1), extras.getInt(Notification.EXTRA_PROGRESS_MAX))
 }

@@ -19,20 +19,15 @@
 
     <!-- Auto-off -->
     <!-- "Auto-off" -->
-    <string name="setup_category_connection">接続と権限</string>
+    <string name="setup_category_connection">ライトの接続</string>
     <string name="setup_category_lighting">点灯する条件</string>
     <string name="setup_category_troubleshooting">テストと診断</string>
     <string name="setup_category_app">アプリ</string>
-    <string name="setup_category_connected">準備完了</string>
-    <string name="setup_category_needs_attention">要確認</string>
     <string name="setup_category_expanded">展開</string>
     <string name="setup_category_collapsed">折りたたみ</string>
     <string name="setup_auto_off_title">自動オフ</string>
-    <!-- "The always-on look switches itself off after this. App rules still work." -->
-    <string name="setup_auto_off_body">常時点灯がオフになってもアプリ別ルールは動作します。</string>
-    <!-- "Hardware protection is always on: brightness eases down after 10s of unbroken light, and the
-         array rests if it has been lit for more than half of the last 10 minutes." -->
-    <string name="setup_auto_off_protection">10 秒点灯すると明るさが下がり、10 分のうち半分以上点灯すると LED アレイが休止します。</string>
+    <!-- "Choose how long ambient light stays on. Alerts can still light up your phone afterward." -->
+    <string name="setup_auto_off_body">アンビエント ライトの点灯時間を設定します。消灯後も通知で点灯します。</string>
     <!-- "Stay on for" -->
     <string name="setup_stay_on_for">点灯時間</string>
 
@@ -82,12 +77,12 @@
     <string name="setup_percent">%1$d%%</string>
 
     <!-- Privileged access -->
-    <!-- "Privileged access" -->
-    <string name="setup_privileged_title">特権アクセス</string>
-    <!-- "The renderer needs shell-UID privileges. Choose how it starts." -->
-    <string name="setup_privileged_body">レンダラーの起動方法を選んでください。</string>
-    <!-- "Prefers Shizuku, falls back to ADB." -->
-    <string name="setup_transport_auto_note">Shizuku を優先し、使えない場合は ADB を使います。</string>
+    <!-- "Connection method" -->
+    <string name="setup_privileged_title">接続方法</string>
+    <!-- "Android requires a helper to control the rear lights." -->
+    <string name="setup_privileged_body">背面のライトを操作するには Android のヘルパーが必要です。</string>
+    <!-- "Auto tries Shizuku first. Choose ADB for computer setup." -->
+    <string name="setup_transport_auto_note">自動設定では最初に Shizuku を使います。パソコンで設定するには ADB を選択してください。</string>
 
     <!-- The Shizuku card. The pill words describe the connection, so they stay short. -->
     <!-- "connected" -->
@@ -102,14 +97,12 @@
     <string name="shizuku_state_not_installed">未インストール</string>
     <!-- "failed" -->
     <string name="shizuku_state_failed">失敗</string>
-    <!-- "After Shizuku restarts (or a reboot), reopen this app once to reattach." -->
-    <string name="shizuku_reattach_note">Shizuku を再起動した後、または端末を再起動した後は、このアプリを一度開き直して再接続してください。</string>
     <!-- "No computer needed — start it via Wireless debugging." -->
     <string name="shizuku_not_installed_body">パソコンは不要で、ワイヤレスデバッグから起動できます。</string>
     <!-- "Get Shizuku" -->
     <string name="shizuku_get">Shizuku を入手</string>
-    <!-- "Start it under Wireless debugging. Needed again after each reboot." -->
-    <string name="shizuku_not_running_body">再起動のたびにワイヤレスデバッグから起動してください。</string>
+    <!-- "Start Shizuku with wireless debugging or a computer, then reopen Reveal." -->
+    <string name="shizuku_not_running_body">ワイヤレス デバッグまたはパソコンで Shizuku を起動し、Reveal を開き直してください。</string>
     <!-- "Open Shizuku" -->
     <string name="shizuku_open">Shizuku を開く</string>
     <!-- "Check again" -->
@@ -119,8 +112,8 @@
     <string name="shizuku_needs_permission_body">Shizuku は起動中のため、このアプリを許可してください。</string>
     <!-- "Request access" -->
     <string name="shizuku_request_access">許可を求める</string>
-    <!-- "Renderer running in Shizuku's shell-UID process." -->
-    <string name="shizuku_connected_body">レンダラーは Shizuku の shell UID プロセスで動作しています。</string>
+    <!-- "Shizuku is connected. Start it again after restarting your phone." -->
+    <string name="shizuku_connected_body">Shizuku に接続しました。スマートフォンを再起動したら Shizuku をもう一度起動してください。</string>
     <!-- "Disconnect" -->
     <string name="shizuku_disconnect">切断</string>
     <!-- "service returned a dead binder" — HiLight's own diagnosis, so it is translated -->
@@ -167,10 +160,8 @@
     <string name="setup_notif_title">通知へのアクセス</string>
     <!-- "granted" -->
     <string name="setup_state_granted">許可済み</string>
-    <!-- "needed" -->
-    <string name="setup_state_needed">許可が必要</string>
-    <!-- "Lets rules see which app notified you." -->
-    <string name="setup_notif_body">どのアプリから通知が届いたかをルールが判別できるようになります。</string>
+    <!-- "For notification rules you create in Reveal. Reveal Hi has its own notification access." -->
+    <string name="setup_notif_body">Reveal で通知ルールを使う場合に必要です。Reveal Hi の通知へのアクセスは別に設定します。</string>
     <!-- "Open notification access" -->
     <string name="setup_open_notif_access">通知へのアクセスを開く</string>
     <!-- "Shows what Reveal reads from each notification. No message text." -->
@@ -290,4 +281,13 @@
     <string name="setup_root_retry">Root を再試行</string>
 
     <string name="setup_root_disconnected_body">root は利用できますが、レンダラーに接続されていないため、root を再試行してください。</string>
+    <string name="setup_rules_access">アプリ別ルールの権限</string>
+    <string name="setup_allow_notifications">Reveal の通知を許可</string>
+    <string name="adb_show_command">コマンドを表示</string>
+    <string name="adb_hide_command">コマンドを非表示</string>
+    <string name="setup_shortcuts">クイック設定</string>
+    <string name="setup_tile_body">Reveal を開かずにライトをオンまたはオフにできます。</string>
+    <string name="setup_tile_add">Reveal タイルを追加</string>
+    <string name="setup_tile_added">クイック設定に Reveal があります。</string>
+    <string name="setup_tile_manual">手動で追加するには、下に 2 回スワイプしてクイック設定を編集してください。</string>
 </resources>

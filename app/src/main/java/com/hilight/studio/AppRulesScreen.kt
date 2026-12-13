@@ -2,6 +2,7 @@ package com.hilight.studio
 
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -57,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -145,13 +149,27 @@ fun AppRulesScreen(store: Store) {
         }
     }
 
+    var notifications by remember { mutableStateOf(false) }
+    var usage by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(ctx) {
+        notifications = hasNotificationAccess(ctx)
+        usage = ForegroundWatcher.hasUsageAccess(ctx)
+        onPauseOrDispose { }
+    }
     PixelCard(tone = 2) {
         SectionTitle(stringResource(R.string.rules_section_title))
-        Caption(stringResource(R.string.rules_intro_apps))
-        Caption(stringResource(R.string.rules_intro_messaging))
-        Row {
-            TextButton(onClick = { confirmExport = true }) { Text(stringResource(R.string.rules_export)) }
-            TextButton(onClick = { importRules.launch(arrayOf("application/json", "text/plain")) }) { Text(stringResource(R.string.rules_import)) }
+        if (rules.isEmpty()) Caption(stringResource(R.string.rules_intro_apps))
+        if (!notifications && rules.any { it.enabled && it.trigger == Trigger.NOTIFICATION }) {
+            Caption(stringResource(R.string.setup_notif_body))
+            TextButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
+                Text(stringResource(R.string.setup_open_notif_access))
+            }
+        }
+        if (!usage && rules.any { it.enabled && it.trigger == Trigger.FOREGROUND }) {
+            Caption(stringResource(R.string.setup_usage_body))
+            TextButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }) {
+                Text(stringResource(R.string.setup_open_usage_access))
+            }
         }
         Button(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Add, contentDescription = null)
@@ -228,17 +246,38 @@ fun AppRulesScreen(store: Store) {
         confirmButton = { TextButton(onClick = { backupMessage = null }) { Text(stringResource(R.string.common_close)) } },
     ) }
 
-    PrivacyRulesSection(
-        rules = privacyRules,
-        onAdd = {
-            privacyPrefilledApp = null
-            choosingPrivacyActivity = true
-        },
-        onToggle = { store.upsertPrivacyRule(it.copy(enabled = !it.enabled), replacing = it) },
-        onEdit = { editingPrivacy = it },
-        onTest = { launchPreview(it.pattern, it.color, it.speedMs, it.brightness, it.lightMs) },
-        onDelete = store::removePrivacyRule,
-    )
+    SettingsCategory(
+        key = "privacyRules",
+        title = stringResource(R.string.privacy_section_title),
+        icon = Icons.Rounded.PrivacyTip,
+        initiallyExpanded = privacyRules.isNotEmpty(),
+    ) {
+        PrivacyRulesSection(
+            rules = privacyRules,
+            onAdd = {
+                privacyPrefilledApp = null
+                choosingPrivacyActivity = true
+            },
+            onToggle = { store.upsertPrivacyRule(it.copy(enabled = !it.enabled), replacing = it) },
+            onEdit = { editingPrivacy = it },
+            onTest = { launchPreview(it.pattern, it.color, it.speedMs, it.brightness, it.lightMs) },
+            onDelete = store::removePrivacyRule,
+        )
+    }
+    SettingsCategory(
+        key = "ruleBackup",
+        title = stringResource(R.string.rules_backup),
+        icon = Icons.Rounded.Backup,
+    ) {
+        PixelCard {
+            if (rules.isNotEmpty()) {
+                TextButton(onClick = { confirmExport = true }) { Text(stringResource(R.string.rules_export)) }
+            }
+            TextButton(onClick = { importRules.launch(arrayOf("application/json", "text/plain")) }) {
+                Text(stringResource(R.string.rules_import))
+            }
+        }
+    }
 
     if (picking) {
         AppPickerDialog(

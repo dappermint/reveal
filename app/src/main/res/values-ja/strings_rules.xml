@@ -29,10 +29,8 @@
     <!-- The screen itself -->
     <!-- "Per-app rules" -->
     <string name="rules_section_title">アプリ別ルール</string>
-    <!-- "Choose an app, then what HiLight does when it notifies you — or while it is open." -->
-    <string name="rules_intro_apps">アプリを選び、そのアプリから通知が届いたとき、またはアプリ表示中に HiLight が何をするかを設定します。</string>
-    <!-- "Messaging apps go one step further: a colour for a single contact or chat." -->
-    <string name="rules_intro_messaging">メッセージアプリではもう一歩進んで、特定の連絡先やチャットだけに色を設定できます。</string>
+    <!-- "Choose a light for an app, a notification or a conversation." -->
+    <string name="rules_intro_apps">アプリや通知、会話ごとにライトを設定できます。</string>
     <!-- "Add app rule" -->
     <string name="rules_add">アプリ別ルールを追加</string>
 
@@ -269,7 +267,7 @@
     </plurals>
 
     <!-- プライバシー アクティビティ ルール -->
-    <string name="privacy_section_title">プライバシー アクティビティ</string>
+    <string name="privacy_section_title">カメラとマイクのライト</string>
     <string name="privacy_intro">Android がマイクまたはカメラの使用中を示している間、HiLight を動作させます。</string>
     <string name="privacy_default_summary">初期設定は 10 秒点灯、10 秒休止、最大 1 分です。</string>
     <string name="privacy_add">プライバシー アクティビティを追加</string>
@@ -311,4 +309,5 @@
     <string name="rules_repeat_sleep_hint">スリープ中はリマインダーが遅れることがありますが、遅れた分をまとめて再生することはありません。</string>
     <string name="rules_repeat_pulse_hint">点灯が長いほど最短間隔も長くなり、80% 以上の時間は消灯します。</string>
     <string name="rules_keyword_summary">テキストに含む: %1$s</string>
+    <string name="rules_backup">ルールの読み込みと書き出し</string>
 </resources>

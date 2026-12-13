@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 180 720 720" width="720" height="720" role="img" aria-labelledby="title">
+  <title id="title">The Hi sticker</title>
+  <path fill="#FFFFFF" d="M605 635 H724 Q758 635 758 669 V752 Q758 786 724 786 H605 Q571 786 571 752 V669 Q571 635 605 635 Z"/>
+  <path fill="#19141B" d="M603 667 H629 V698 H658 V667 H684 V755 H658 V719 H629 V755 H603 Z M698 691 H724 V755 H698 Z M697 670 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0 Z"/>
+</svg>

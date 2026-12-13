@@ -121,11 +121,22 @@ internal data class Options(
     val brightness: Int = 65, val color: Int = colors.first(),
     val alerts: Look = Look.DOUBLE, val ringing: Look = Look.ORBIT,
     val bedtime: Bedtime = Bedtime(), val score: Score = Score(), val rules: List<Rule> = emptyList(),
+    val onlyEssential: Boolean = false, val followSystem: Boolean = false, val callColor: Int? = null,
 ) {
+    fun previewFrame(): Frame {
+        val frame = when (alerts) {
+            Look.COMPOSED -> score.steps.firstOrNull { it != Frame.BLACK } ?: Frame.BLACK
+            Look.BREATHE -> Frame.fill(color)
+            else -> alerts.effect(color, score).sample(0)
+        }
+        return frame.dim(brightness / 100.0)
+    }
+
     fun encode(): String = JSONObject()
         .put("notifications", notifications).put("calls", calls).put("progress", progress)
         .put("charging", charging).put("volume", volume).put("flip", flip)
         .put("brightness", brightness).put("color", color).put("alerts", alerts.name)
+        .put("onlyEssential", onlyEssential).put("followSystem", followSystem).put("callColor", callColor)
         .put("ringing", ringing.name).put("days", bedtime.days).put("from", bedtime.from).put("to", bedtime.to)
         .put("score", score.json()).put("rules", JSONArray().also { a -> rules.forEach { a.put(it.json()) } })
         .toString()
@@ -144,7 +155,9 @@ internal data class Options(
                 o.getInt("brightness").coerceIn(5, 100), o.getInt("color"),
                 Look.valueOf(o.getString("alerts")), Look.valueOf(o.getString("ringing")),
                 Bedtime(o.getInt("days"), o.getInt("from"), o.getInt("to")),
-                Score.read(o.getJSONObject("score")), List(rules.length()) { Rule.read(rules.getJSONObject(it)) })
+                Score.read(o.getJSONObject("score")), List(rules.length()) { Rule.read(rules.getJSONObject(it)) },
+                onlyEssential = o.optBoolean("onlyEssential"), followSystem = o.optBoolean("followSystem"),
+                callColor = o.optInt("callColor", -1).takeIf { it in 0..0xffffff })
         }.getOrDefault(Options())
     }
 }

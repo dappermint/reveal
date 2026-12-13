@@ -10,6 +10,23 @@ import org.junit.Test
 class BridgeManualCleanupTest {
 
     @Test
+    fun `only recognized finishes reach the preview and missing metadata never blocks the renderer`() {
+        fun status(value: Any?): HelperStatus {
+            val raw = currentHeartbeat(10_000L).put("pixelFinish", value)
+            return Bridge.BridgeStatusCache().read(raw.toString(), 10_100L)
+        }
+        for (finish in PixelFinish.entries) {
+            assertEquals(finish, status(finish.name).pixelFinish)
+        }
+        for (invalid in listOf(null, "BEG", "UNKNOWN", 99, JSONObject.NULL)) {
+            val snapshot = status(invalid)
+            assertTrue(snapshot.alive)
+            assertTrue(snapshot.identityResolved)
+            assertEquals(null, snapshot.pixelFinish)
+        }
+    }
+
+    @Test
     fun `ordinary documents omit manual cleanup request`() {
         val state = JSONObject(
             Bridge.stateJson(

@@ -13,9 +13,9 @@
 <resources>
 
     <!-- The card that chooses the pattern -->
-    <string name="style_always_on_style">Always-on style</string>
+    <string name="style_always_on_style">Ambient light</string>
     <!-- Shown when the master switch is off, so that nothing chosen here reaches the hardware -->
-    <string name="style_control_off_warning">Control is off — turn it on in Live to see this on the hardware.</string>
+    <string name="style_control_off_warning">This preview stays on screen until you turn on HiLight in Live.</string>
 
     <!-- Random colours -->
     <string name="style_change_every">Change every</string>
@@ -41,7 +41,7 @@
     <string name="style_gradient_start">Start</string>
     <string name="style_gradient_end">End</string>
 
-    <string name="style_off_body">The array stays dark until an app rule fires.</string>
+    <string name="style_off_body">The lights stay off between alerts and patterns from connected apps.</string>
 
     <!-- Heading of the colour picker for the patterns that take a single colour -->
     <string name="style_colour">Colour</string>

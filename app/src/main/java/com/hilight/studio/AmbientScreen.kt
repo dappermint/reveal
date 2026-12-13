@@ -25,7 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,21 +62,19 @@ fun AmbientScreen(store: Store) {
     val enabled by store.enabled.collectAsStateWithLifecycle()
     var editingLed by rememberSaveable { mutableIntStateOf(0) }
 
-    PresetsCard(store)
-
     PixelCard(tone = 2) {
         SectionTitle(stringResource(R.string.style_always_on_style))
-        LedStrip(ambient.pattern, ambient, active = enabled, heightDp = 46)
+        if (ambient.pattern != Pattern.OFF) LedStrip(ambient.pattern, ambient, heightDp = 46)
         PatternCarousel(
             selected = ambient.pattern,
             options = Pattern.entries,
             onSelect = { store.setAmbient(ambient.copy(pattern = it)) },
         )
-        if (!enabled) {
+        if (!enabled && ambient.pattern != Pattern.OFF) {
             Text(
                 stringResource(R.string.style_control_off_warning),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -227,6 +227,7 @@ fun AmbientScreen(store: Store) {
             }
         }
     }
+    PresetsCard(store)
 }
 
 /** Saved looks: apply with a tap, save the current one, and move them between devices as JSON. */
@@ -414,11 +415,13 @@ fun PatternCarousel(
                 Modifier
                     .scale(scale)
                     .background(bg, CircleShape)
-                    .clickable {
+                    .selectable(selected = isSelected, role = Role.RadioButton) {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         onSelect(p)
                     }
+                    .heightIn(min = 48.dp)
                     .padding(horizontal = 18.dp, vertical = 11.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(stringResource(p.labelRes), style = MaterialTheme.typography.labelLarge, color = fg)
             }

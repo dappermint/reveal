@@ -1,5 +1,8 @@
 package com.hilight.studio
 
+import android.app.StatusBarManager
+import android.content.ComponentName
+import android.graphics.drawable.Icon as TileIcon
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -8,6 +11,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -29,6 +34,7 @@ import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -62,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -204,16 +211,37 @@ fun SetupScreen(store: Store) {
     val updateScope = rememberCoroutineScope()
     val conversations by store.conversations.collectAsStateWithLifecycle()
 
+    val notifications = ctx.getSystemService(android.app.NotificationManager::class.java)
+    var canPost by remember { mutableStateOf(notifications.areNotificationsEnabled()) }
+    var denied by rememberSaveable { mutableStateOf(false) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        canPost = granted
+        denied = !granted
+    }
+    val allowNotifications: () -> Unit = {
+        if (denied) {
+            ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+        } else {
+            askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    LifecycleResumeEffect(ctx) {
+        canPost = notifications.areNotificationsEnabled()
+        notifAccess = hasNotificationAccess(ctx)
+        usageAccess = ForegroundWatcher.hasUsageAccess(ctx)
+        onPauseOrDispose { }
+    }
+
     val testWarning: (Boolean) -> String? = { scheduling ->
         val reason = store.notificationTestSuppressionReason(scheduling)
-        val notificationManager = ctx.getSystemService(android.app.NotificationManager::class.java)
         when {
             !store.enabled.value -> resources.getString(R.string.setup_test_blocked_hilight_off)
             !hasNotificationAccess(ctx) -> resources.getString(R.string.setup_test_needs_listener)
             store.respectDnd.value && store.deviceSignals.inDoNotDisturb ->
                 resources.getString(R.string.setup_test_blocked_dnd)
-            !notificationManager.areNotificationsEnabled() ||
-                notificationManager.getNotificationChannel("selftest")?.importance ==
+            !notifications.areNotificationsEnabled() ||
+                notifications.getNotificationChannel("selftest")?.importance ==
                 android.app.NotificationManager.IMPORTANCE_NONE ->
                 resources.getString(R.string.setup_test_needs_notifications)
             reason != null -> resources.getString(
@@ -241,27 +269,9 @@ fun SetupScreen(store: Store) {
 
     LaunchedEffect(Unit) {
         while (true) {
-            notifAccess = hasNotificationAccess(ctx)
-            usageAccess = ForegroundWatcher.hasUsageAccess(ctx)
             store.shizuku.refresh()
             delay(1500)
         }
-    }
-
-    io.github.dappermint.reveal.ClientAccessCard()
-
-    val attribution = stringResource(R.string.setup_attribution)
-    val attributionLink = stringResource(R.string.setup_attribution_external)
-    PixelCard(
-        modifier = Modifier.semantics(mergeDescendants = true) {
-            role = Role.Button
-            contentDescription = "$attribution. $attributionLink"
-        },
-        tone = 0,
-        onClick = { openExternalUrl(ctx, DHANANJAY_TECH_URL) },
-    ) {
-        SectionTitle(attribution)
-        Caption(attributionLink)
     }
 
     val rootPresent = rootState in setOf(
@@ -271,23 +281,16 @@ fun SetupScreen(store: Store) {
         RootBackend.State.RUNNING,
     )
     val rendererConnected = store.isRendererConnectedForUi(status)
-    val connectionNeedsAttention = !rendererConnected || !notifAccess
     val lightingPause = glowSuppression ?: pauseSuppression
 
     SettingsCategory(
         key = "connection",
         title = stringResource(R.string.setup_category_connection),
         icon = Icons.Rounded.Link,
-        initiallyExpanded = connectionNeedsAttention,
-        trailing = {
-            LivePill(
-                stringResource(
-                    if (connectionNeedsAttention) R.string.setup_category_needs_attention
-                    else R.string.setup_category_connected
-                ),
-                ok = !connectionNeedsAttention,
-            )
-        },
+        initiallyExpanded = !rendererConnected,
+        summary = if (rendererConnected) {
+            stringResource(R.string.main_connected_pill, status.ledCount, stringResource(active.labelRes))
+        } else stringResource(R.string.main_not_connected),
     ) {
         if (rootPresent) {
             PixelCard(tone = 2) {
@@ -318,7 +321,6 @@ fun SetupScreen(store: Store) {
                     store.root.errorText()?.let { Caption(it) }
                 }
                 if (rootRetryVisible(rootState, rendererConnected)) {
-                    Caption(stringResource(R.string.setup_led_cleanup_renderer_unavailable))
                     TextButton(onClick = store::retryRoot) {
                         ButtonLabel(stringResource(R.string.setup_root_retry))
                     }
@@ -354,28 +356,41 @@ fun SetupScreen(store: Store) {
                 label = "transportCards",
             ) { t ->
                 Column {
-                    if (t != Transport.ADB) ShizukuCard(store, shizukuState)
-                    if (t != Transport.SHIZUKU) AdbCard(ctx)
+                    if (t == Transport.ADB || (t == Transport.AUTO && rendererConnected && active == Transport.ADB)) {
+                        AdbCard(ctx)
+                    } else {
+                        ShizukuCard(store, shizukuState)
+                    }
                 }
             }
         }
 
-        PixelCard {
-            ToggleRow(stringResource(R.string.shizuku_recovery_setting), notifyShizukuLoss,
-                onChange = store::setNotifyShizukuLoss)
+        if (!rootPresent && transport != Transport.ADB) PixelCard {
+            ToggleRow(stringResource(R.string.shizuku_recovery_setting), notifyShizukuLoss) { value ->
+                store.setNotifyShizukuLoss(value)
+                if (value && !canPost) allowNotifications()
+            }
             Caption(stringResource(R.string.shizuku_recovery_help))
+            if (notifyShizukuLoss && !canPost) {
+                TextButton(onClick = allowNotifications) { Text(stringResource(R.string.setup_allow_notifications)) }
+            }
         }
+    }
 
+    io.github.dappermint.reveal.ClientAccessCard()
+
+    SettingsCategory(
+        key = "permissions",
+        title = stringResource(R.string.setup_rules_access),
+        icon = Icons.Rounded.Lock,
+    ) {
         PixelCard {
             SectionTitle(
                 stringResource(R.string.setup_notif_title),
                 trailing = {
-                    LivePill(
-                        stringResource(
-                            if (notifAccess) R.string.setup_state_granted else R.string.setup_state_needed
-                        ),
-                        notifAccess,
-                    )
+                    Caption(stringResource(
+                        if (notifAccess) R.string.setup_state_granted else R.string.setup_state_optional
+                    ))
                 },
             )
             Caption(stringResource(R.string.setup_notif_body))
@@ -407,12 +422,9 @@ fun SetupScreen(store: Store) {
             SectionTitle(
                 stringResource(R.string.setup_usage_title),
                 trailing = {
-                    LivePill(
-                        stringResource(
-                            if (usageAccess) R.string.setup_state_granted else R.string.setup_state_optional
-                        ),
-                        usageAccess,
-                    )
+                    Caption(stringResource(
+                        if (usageAccess) R.string.setup_state_granted else R.string.setup_state_optional
+                    ))
                 },
             )
             Caption(stringResource(R.string.setup_usage_body))
@@ -426,7 +438,7 @@ fun SetupScreen(store: Store) {
         key = "lighting",
         title = stringResource(R.string.setup_category_lighting),
         icon = Icons.Rounded.Schedule,
-        trailing = { lightingPause?.let { LivePill(stringResource(it.shortRes), ok = false) } },
+        summary = lightingPause?.let { stringResource(it.shortRes) },
     ) {
         PixelCard(tone = 2) {
             SectionTitle(
@@ -434,7 +446,6 @@ fun SetupScreen(store: Store) {
                 trailing = { Caption(formatDuration(timeoutMs)) },
             )
             Caption(stringResource(R.string.setup_auto_off_body))
-            Caption(stringResource(R.string.setup_auto_off_protection))
             GatedDurationSlider(
                 label = stringResource(R.string.setup_stay_on_for),
                 valueMs = timeoutMs,
@@ -588,11 +599,14 @@ fun SetupScreen(store: Store) {
         PixelCard {
             SectionTitle(stringResource(R.string.setup_test_title))
             Caption(stringResource(R.string.setup_test_body))
+            if (!canPost) {
+                TextButton(onClick = allowNotifications) { Text(stringResource(R.string.setup_allow_notifications)) }
+            }
             selfTestWarning?.let { Caption(it) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilledTonalButton(
                     onClick = postSelfTest,
-                    enabled = selfTestCountdown == 0,
+                    enabled = canPost && selfTestCountdown == 0,
                     modifier = Modifier.weight(1f),
                 ) {
                     ButtonLabel(stringResource(R.string.setup_test_button))
@@ -621,7 +635,7 @@ fun SetupScreen(store: Store) {
                             }
                         }
                     },
-                    enabled = selfTestCountdown == 0,
+                    enabled = canPost && selfTestCountdown == 0,
                     modifier = Modifier.weight(1f),
                 ) {
                     ButtonLabel(
@@ -703,6 +717,8 @@ fun SetupScreen(store: Store) {
             }
         }
 
+        QuickSettingsCard()
+
         PixelCard {
             SectionTitle(
                 stringResource(R.string.setup_updates_title),
@@ -766,6 +782,20 @@ fun SetupScreen(store: Store) {
                 { store.setPriority(it.toInt()) },
             ) { it.toInt().toString() }
         }
+
+        val attribution = stringResource(R.string.setup_attribution)
+        val attributionLink = stringResource(R.string.setup_attribution_external)
+        PixelCard(
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = "$attribution. $attributionLink"
+            },
+            tone = 0,
+            onClick = { openExternalUrl(ctx, DHANANJAY_TECH_URL) },
+        ) {
+            SectionTitle(attribution)
+            Caption(attributionLink)
+        }
     }
 
     if (confirmingFaceDown) {
@@ -812,6 +842,43 @@ fun SetupScreen(store: Store) {
 }
 
 @Composable
+private fun QuickSettingsCard() {
+    val context = LocalContext.current
+    val manager = context.getSystemService(StatusBarManager::class.java) ?: return
+    val tileLabel = stringResource(R.string.tile_label)
+    var adding by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<Int?>(null) }
+    val added = result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+        result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+    PixelCard {
+        SectionTitle(stringResource(R.string.setup_shortcuts))
+        Caption(stringResource(R.string.setup_tile_body))
+        if (added) {
+            Caption(stringResource(R.string.setup_tile_added))
+        } else {
+            FilledTonalButton(enabled = !adding, onClick = {
+                adding = true
+                try {
+                    manager.requestAddTileService(
+                        ComponentName(context, HiLightTile::class.java),
+                        tileLabel,
+                        TileIcon.createWithResource(context, R.drawable.reveal_mono),
+                        context.mainExecutor,
+                    ) {
+                        adding = false
+                        result = it
+                    }
+                } catch (_: SecurityException) {
+                    adding = false
+                    result = StatusBarManager.TILE_ADD_REQUEST_ERROR_APP_NOT_IN_FOREGROUND
+                }
+            }) { Text(stringResource(R.string.setup_tile_add)) }
+            if (result != null) Caption(stringResource(R.string.setup_tile_manual))
+        }
+    }
+}
+
+@Composable
 private fun ShizukuCard(store: Store, state: ShizukuBackend.State) {
     val ctx = LocalContext.current
     PixelCard {
@@ -830,8 +897,6 @@ private fun ShizukuCard(store: Store, state: ShizukuBackend.State) {
                 LivePill(stringResource(pill), state == ShizukuBackend.State.CONNECTED)
             },
         )
-
-        Caption(stringResource(R.string.shizuku_reattach_note))
 
         AnimatedContent(
             targetState = state,
@@ -869,6 +934,7 @@ private fun ShizukuCard(store: Store, state: ShizukuBackend.State) {
                         }
                     }
 
+                    ShizukuBackend.State.CONNECTING -> Caption(stringResource(R.string.shizuku_state_connecting))
                     ShizukuBackend.State.CONNECTED -> {
                         Caption(stringResource(R.string.shizuku_connected_body))
                         TextButton(onClick = { store.disconnectShizuku() }) {
@@ -908,19 +974,25 @@ private fun AdbCard(ctx: Context) {
     PixelCard {
         SectionTitle(stringResource(R.string.adb_title))
         Caption(stringResource(R.string.adb_body))
-        Text(
-            ADB_COMMAND,
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainerHighest,
-                    MaterialTheme.shapes.medium,
-                )
-                .padding(14.dp),
-        )
+        var showCommand by rememberSaveable { mutableStateOf(false) }
+        TextButton(onClick = { showCommand = !showCommand }) {
+            Text(stringResource(if (showCommand) R.string.adb_hide_command else R.string.adb_show_command))
+        }
+        if (showCommand) {
+            Text(
+                ADB_COMMAND,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHighest,
+                        MaterialTheme.shapes.medium,
+                    )
+                    .padding(14.dp),
+            )
+        }
         Caption(stringResource(R.string.adb_shells_note))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = { copy(ctx, ADB_COMMAND, R.string.adb_copied) }) {
@@ -1018,23 +1090,22 @@ private fun pickTime(ctx: Context, currentMinutes: Int, onPicked: (Int) -> Unit)
     ).show()
 }
 
-private fun hasNotificationAccess(ctx: Context): Boolean {
-    val flat = Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners")
-        ?: return false
-    return flat.contains(ctx.packageName)
-}
+// The companion package starts with the host package name, but has a different listener.
+internal fun hasNotificationAccess(ctx: Context): Boolean =
+    ctx.getSystemService(android.app.NotificationManager::class.java)
+        .isNotificationListenerAccessGranted(ComponentName(ctx, NotificationTrigger::class.java))
 
 /**
  * One collapsible group of Setup cards (issue #73). Only the title, an optional status pill and a
  * chevron are shown while collapsed; the expanded state survives tab switches and rotation.
  */
 @Composable
-private fun SettingsCategory(
+internal fun SettingsCategory(
     key: String,
     title: String,
     icon: ImageVector,
     initiallyExpanded: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null,
+    summary: String? = null,
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable(key) { mutableStateOf(initiallyExpanded) }
@@ -1060,8 +1131,10 @@ private fun SettingsCategory(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            trailing?.invoke()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                summary?.let { Caption(it) }
+            }
             Icon(
                 Icons.Rounded.ExpandMore,
                 contentDescription = null,

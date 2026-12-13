@@ -12,8 +12,8 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:name=".HiApplication" android:theme="@android:style/Theme.Material.NoActionBar" android:label="@string/app_name"
-        android:icon="@drawable/hi_icon" android:allowBackup="false"
+    <application android:name=".HiApplication" android:theme="@style/Theme.RevealHi" android:label="@string/app_name"
+        android:icon="@mipmap/ic_reveal_hi" android:roundIcon="@mipmap/ic_reveal_hi" android:allowBackup="false"
         android:fullBackupContent="false" android:dataExtractionRules="@xml/backup">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

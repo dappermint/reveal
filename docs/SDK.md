@@ -1,6 +1,6 @@
 # Reveal SDK · protocol 1
 
-The SDK is an Android library for Java and Kotlin. It requires API 26 or later. Physical output also requires an approved connection to Reveal on a supported Android 17 Pixel. The library adds a package visibility query for Reveal, with no application permissions. These examples use SDK 0.1.0 and work with Reveal 0.1.1.
+The SDK is an Android library for Java and Kotlin. It requires API 26 or later. Physical output also requires an approved connection to Reveal on a supported Android 17 Pixel. The library adds a package visibility query for Reveal, with no application permissions. These examples use SDK 0.1.0 and work with Reveal 0.2.0.
 
 ## Add the SDK
 
@@ -199,5 +199,5 @@ The explicit host package is `io.github.dappermint.reveal`. Its exported compone
 1. With no host installed, open Reveal Hi and check the preview and composer. Install Reveal without a managed grant and verify the first request needs consent. Cancel once, then allow and check for eight channels.
 2. Choose Orbit and check the ordinal direction. Verify split progress at 0, 50 and 100 percent. Press Stop mid-effect, disable Live and revoke access during separate plays. Each should release the app’s output.
 3. Try both Shizuku and ADB separately. Test a screen-off timer and a notification with the phone face down. Note any delay after deep sleep. Compare visible light with Setup diagnostics after startup, playback and cancellation.
-4. Mark two sources essential, dismiss each notification and check segment redistribution. Turn off monitoring and confirm flip-to-quiet is released. Test music permission denial, beat export and import on a second installation.
+4. Star two sources in Alerts, dismiss each notification and check segment redistribution. Turn off monitoring and confirm flip-to-quiet is released. Test music permission denial, beat export and import on a second installation.
 5. Check that quiet hours and duty rest suppress automatic patterns. Record the Pixel model, build and renderer when reporting results. Exclude personal notification text and identifiers.

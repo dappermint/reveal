@@ -3,6 +3,7 @@ package com.hilight.studio
 import android.os.Bundle
 import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
@@ -13,13 +14,18 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,13 +49,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
@@ -65,21 +72,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        requestNotificationPermissionIfNeeded()
         val store = Store.get(this)
         setContent {
             val dynamic by store.dynamicColor.collectAsStateWithLifecycle()
             HiLightTheme(dynamicColor = dynamic) {
                 App(store, startInSetup = intent?.action == OPEN_SETUP_ACTION)
             }
-        }
-    }
-
-    /** Without this the app's own notifications are dropped, including the Setup self test. */
-    private fun requestNotificationPermissionIfNeeded() {
-        val perm = android.Manifest.permission.POST_NOTIFICATIONS
-        if (checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(perm), 1)
         }
     }
 
@@ -111,8 +109,7 @@ private fun App(store: Store, startInSetup: Boolean = false) {
     // saved, so a rotation or a recreated activity does not drop the user back on Live
     var tabIndex by rememberSaveable { mutableIntStateOf(if (startInSetup) Tab.SETUP.ordinal else 0) }
     val tab = Tab.entries[tabIndex.coerceIn(0, Tab.entries.lastIndex)]
-    val status by store.status.collectAsStateWithLifecycle()
-    val active by store.activeTransport.collectAsStateWithLifecycle()
+    BackHandler(enabled = tab != Tab.LIVE) { tabIndex = Tab.LIVE.ordinal }
     val haptics = LocalHapticFeedback.current
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
 
@@ -136,30 +133,22 @@ private fun App(store: Store, startInSetup: Boolean = false) {
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(R.drawable.reveal_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp),
-                        )
+                        Box(
+                            modifier = Modifier.size(32.dp)
+                                .clip(CircleShape)
+                                .background(colorResource(R.color.reveal_icon_background)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // Show the same central 72 dp of the 108 dp artwork as the launcher.
+                            Image(
+                                painter = painterResource(R.drawable.reveal_logo),
+                                contentDescription = null,
+                                modifier = Modifier.requiredSize(48.dp),
+                            )
+                        }
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                     }
-                },
-                actions = {
-                    val rendererConnected = store.isRendererConnectedForUi(status)
-                    LivePill(
-                        text = if (rendererConnected) {
-                            stringResource(
-                                R.string.main_connected_pill,
-                                status.ledCount,
-                                stringResource(active.labelRes),
-                            )
-                        } else {
-                            stringResource(R.string.main_not_connected)
-                        },
-                        ok = rendererConnected,
-                        modifier = Modifier.padding(end = 16.dp),
-                    )
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -170,10 +159,10 @@ private fun App(store: Store, startInSetup: Boolean = false) {
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = {
-                            if (tab != t) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            if (tab != t) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                             tabIndex = t.ordinal
                         },
-                        icon = { Icon(t.icon, contentDescription = stringResource(t.labelRes)) },
+                        icon = { Icon(t.icon, contentDescription = null) },
                         label = { Text(stringResource(t.labelRes)) },
                         alwaysShowLabel = true,
                     )
@@ -199,18 +188,29 @@ private fun App(store: Store, startInSetup: Boolean = false) {
             modifier = Modifier.padding(pad),
         ) { current ->
             tabStates.SaveableStateProvider(current.name) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    when (current) {
-                        Tab.LIVE -> LiveScreen(store, onOpenSetup = { tabIndex = Tab.SETUP.ordinal })
-                        Tab.AMBIENT -> AmbientScreen(store)
-                        Tab.APPS -> AppRulesScreen(store)
-                        Tab.SETUP -> SetupScreen(store)
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    Column(
+                        Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState()),
+                    ) {
+                        when (current) {
+                            Tab.LIVE -> LiveScreen(
+                                store,
+                                onOpenSetup = {
+                                    tabStates.removeState(Tab.SETUP.name)
+                                    tabIndex = Tab.SETUP.ordinal
+                                },
+                                onOpenStyle = { tabIndex = Tab.AMBIENT.ordinal },
+                                onOpenApps = { tabIndex = Tab.APPS.ordinal },
+                            )
+                            Tab.AMBIENT -> AmbientScreen(store)
+                            Tab.APPS -> AppRulesScreen(store)
+                            Tab.SETUP -> SetupScreen(store)
+                        }
+                        Spacer(Modifier.height(28.dp))
                     }
-                    Spacer(Modifier.height(28.dp))
                 }
             }
         }

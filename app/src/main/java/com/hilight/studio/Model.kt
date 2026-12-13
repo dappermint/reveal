@@ -436,6 +436,17 @@ object Limits {
 /** Whether the privileged process is provably running the renderer bundled with this app. */
 enum class RendererCompatibility { CURRENT, INCOMPATIBLE, UNKNOWN }
 
+enum class PixelFinish {
+    CANYON, OLIVE, FOG, OBSIDIAN;
+
+    companion object {
+        internal fun fromStatus(status: JSONObject): PixelFinish? {
+            val name = status.opt("pixelFinish") as? String ?: return null
+            return entries.firstOrNull { it.name == name }
+        }
+    }
+}
+
 /** What the helper is reporting back. */
 data class HelperStatus(
     val alive: Boolean,
@@ -490,8 +501,6 @@ data class HelperStatus(
     val ambientHeld: Boolean = false,
     /** the duty-cycle guard is resting the array */
     val resting: Boolean = false,
-    /** how much of the duty allowance is used, 0-100 */
-    val dutyPct: Int = 0,
     /** Legacy alias for [receivedStateRevision], kept for v1.0.8 bridge compatibility. */
     val appliedStateRevision: Long = 0,
     val receivedStateRevision: Long = appliedStateRevision,
@@ -502,6 +511,7 @@ data class HelperStatus(
     val privacyObserverEnabled: Boolean = false,
     val privacyObserverState: String = "stopped",
     val privacyPhase: String = "inactive",
+    val pixelFinish: PixelFinish? = null,
 ) {
     val rendererCompatibility: RendererCompatibility
         get() = when {

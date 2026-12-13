@@ -2,38 +2,32 @@ package io.github.dappermint.reveal.sample
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import io.github.dappermint.reveal.sdk.Frame
+import androidx.core.content.edit
 import io.github.dappermint.reveal.sdk.Reveal
-import io.github.dappermint.reveal.sdk.Reveal.Status
-import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val hi by lazy { Hi.get(this) }
@@ -41,33 +35,57 @@ class MainActivity : ComponentActivity() {
     private val access = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         hi.connect()
     }
-    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (!it) hi.message = "You can still stop automatic lights or a timer in Reveal Hi."
+    }
     private val record = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (it) music.start() else hi.message = "Music visualization needs audio permission."
+        if (it) music.start() else hi.message = "Music visualisation needs audio permission."
+    }
+
+    // Notification posting is optional. Ask once, in context, when starting a foreground task.
+    private fun offerControls() {
+        if (Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("hi", MODE_PRIVATE)
+        if (!prefs.getBoolean("offeredControls", false)) {
+            prefs.edit { putBoolean("offeredControls", true) }
+            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun listenerSettings() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val component = ComponentName(this, Alerts::class.java).flattenToString()
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component)
+            try { startActivity(detail); return } catch (_: ActivityNotFoundException) { }
+        }
+        try { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+        catch (_: ActivityNotFoundException) { hi.message = "Open Notification access in Android Settings." }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(
-                primary = Lime, onPrimary = Color(0xff16210b), background = Ink,
-                surface = Panel, surfaceVariant = Color(0xff303436),
-                onSurface = Color(0xfff4f7f6), onSurfaceVariant = Muted,
-                secondaryContainer = Color(0xff3b492b), onSecondaryContainer = Lime,
-            )) {
+            HiTheme {
                 Home(hi, request = {
                     try { access.launch(Reveal.accessIntent()) }
                     catch (_: ActivityNotFoundException) { hi.message = "Install Reveal to connect this phone." }
+                }, open = {
+                    val intent = Reveal.hostIntent(this)
+                    if (intent != null) startActivity(intent)
+                    else hi.message = "Install Reveal on a supported Pixel to use its lights."
                 }, monitor = {
-                    if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     hi.start()
-                }, toggleMusic = {
+                    offerControls()
+                }, notify = ::offerControls, permissions = ::listenerSettings, toggleMusic = {
                     if (hi.music) music.stop() else record.launch(Manifest.permission.RECORD_AUDIO)
                 })
             }
         }
     }
+
     override fun onStart() { super.onStart(); hi.visible(true) }
     override fun onResume() { super.onResume(); hi.connect() }
     override fun onStop() {
@@ -77,140 +95,98 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal val Ink = Color(0xff0b0d0f)
-internal val Panel = Color(0xff191d20)
-internal val Lime = Color(0xffcaff64)
-internal val Muted = Color(0xffaeb6b9)
-internal fun rgb(value: Int) = Color(value or 0xff000000.toInt())
-internal fun clock(ms: Long): String {
-    val sec = (ms + 999) / 1000
-    return "%02d:%02d".format(sec / 60, sec % 60)
+internal enum class Detail(val title: String) {
+    STYLE("Pattern and colour"), SCHEDULE("Bedtime"), TIMER("Focus timer"),
+    COMPOSE("Create a pattern"), MUSIC("Music visualiser"), MANUAL("Light controls"),
+    CONNECTION("Connection"),
 }
 
-@Composable
-internal fun Block(title: String, body: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(24.dp)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, letterSpacing = (-.4).sp)
-        body()
-    }
-}
+private val tabs = listOf("Lights" to Icons.Rounded.DonutLarge,
+    "Alerts" to Icons.Rounded.Notifications, "Tools" to Icons.Rounded.Widgets)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Hint(text: String) = Text(text, color = Muted, style = MaterialTheme.typography.bodyMedium)
-
-@Composable
-internal fun Toggle(title: String, value: Boolean, action: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { action(!value) },
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f))
-        Switch(value, action)
-    }
-}
-
-@Composable
-internal fun Palette(value: Int, pick: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        colors.forEachIndexed { i, color ->
-            val selected = color == value
-            val name = listOf("Lime", "Mint", "Sky", "Iris", "Pink", "Coral", "Amber", "White")[i]
-            Box(Modifier.weight(1f).height(46.dp).semantics { contentDescription = name; this.selected = selected }
-                .clickable { pick(color) }, contentAlignment = Alignment.Center) {
-                Box(Modifier.aspectRatio(1f).then(
-                    if (selected) Modifier.border(2.dp, Color.White, CircleShape) else Modifier
-                ).padding(5.dp).background(rgb(color), CircleShape))
-            }
-        }
-    }
-}
-
-@Composable
-internal fun Looks(value: Look, pick: (Look) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Look.entries.forEach { look ->
-            FilterChip(look == value, { pick(look) }, { Text(look.title) })
-        }
-    }
-}
-
-@Composable
-internal fun Ring(hi: Hi, idle: Frame, size: Int = 192) {
-    val p = hi.playing
-    var time by remember(p) { mutableLongStateOf(Hi.now()) }
-    LaunchedEffect(p) {
-        if (p != null) while (time < p.end) { delay(34); time = Hi.now() }
-    }
-    val frame = if (p != null) p.cue.effect.sample(time - p.start) else idle
-    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(18.dp).semantics {
-            contentDescription = "Ring preview, " + (p?.cue?.title ?: "idle")
-        }) {
-            repeat(Frame.CHANNELS) { led ->
-                val color = frame.color(led)
-                val paint = if (color == 0) Color(0xff31373b) else rgb(color)
-                val start = -90f + led * 45f - 16f
-                if (color != 0) drawArc(paint.copy(alpha = .10f), start, 32f, false,
-                    style = Stroke(27.dp.toPx(), cap = StrokeCap.Round))
-                drawArc(paint, start, 32f, false, style = Stroke(12.dp.toPx(), cap = StrokeCap.Round))
-            }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(when {
-                hi.waitingForFlip -> "Flip"
-                hi.remaining > 0 -> clock(hi.remaining)
-                p != null -> "▶"
-                else -> "Hi"
-            }, fontSize = 29.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp)
-            Text(if (hi.remaining > 0) "FOCUS" else "PREVIEW", fontSize = 10.sp, color = Muted,
-                letterSpacing = 1.5.sp, fontFamily = FontFamily.Monospace)
-        }
-    }
-}
-
-@Composable
-private fun Home(hi: Hi, request: () -> Unit, monitor: () -> Unit, toggleMusic: () -> Unit) {
+private fun Home(
+    hi: Hi, request: () -> Unit, open: () -> Unit, monitor: () -> Unit,
+    notify: () -> Unit, permissions: () -> Unit, toggleMusic: () -> Unit,
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val titles = listOf("Ring", "Alerts", "Compose", "Tools")
-    val icons = listOf(Icons.Rounded.DonutLarge, Icons.Rounded.Notifications,
-        Icons.Rounded.GraphicEq, Icons.Rounded.Tune)
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scroll = List(4) { rememberScrollState() }
-    Scaffold(bottomBar = {
-        NavigationBar(containerColor = Panel) {
-            titles.forEachIndexed { i, title ->
-                NavigationBarItem(tab == i, { tab = i }, { Icon(icons[i], null) }, label = { Text(title) })
-            }
+    var detail by rememberSaveable { mutableStateOf<Detail?>(null) }
+    val states = rememberSaveableStateHolder()
+    val snackbar = remember { SnackbarHostState() }
+    val message = hi.message
+    LaunchedEffect(message) {
+        if (message.isNotBlank()) {
+            snackbar.showSnackbar(message, withDismissAction = true)
+            if (hi.message == message) hi.message = ""
         }
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Reveal Hi", fontSize = 29.sp, fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-1.2).sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { hi.connect(); tab = 0 }) {
-                    Text(when {
-                        hi.bedtime -> "Bedtime"
-                        hi.status == Status.READY -> "●  " + hi.channels + " LEDs"
-                        hi.status == Status.NEEDS_ACCESS -> "Connect"
-                        else -> "Preview"
-                    })
+    }
+    fun back() {
+        if (detail == Detail.MUSIC && hi.music) toggleMusic()
+        if (detail != null) detail = null else tab = 0
+    }
+    BackHandler(detail != null || tab != 0) { back() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 640.dp
+        Row {
+            if (wide && detail == null) NavigationRail {
+                Spacer(Modifier.weight(1f))
+                tabs.forEachIndexed { i, (label, icon) ->
+                    NavigationRailItem(tab == i, { tab = i }, { Icon(icon, null) }, label = { Text(label) })
                 }
+                Spacer(Modifier.weight(1f))
             }
-            Column(Modifier.fillMaxWidth().verticalScroll(scroll[tab]).padding(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (hi.message.isNotBlank()) {
-                    TextButton(onClick = { hi.message = "" }) { Text(hi.message + "   ×") }
-                }
-                when (tab) {
-                    0 -> Dashboard(hi, request, monitor) {
-                        val intent = Reveal.hostIntent(context)
-                        if (intent != null) context.startActivity(intent)
-                        else hi.message = "Install Reveal on a supported Pixel to use the rear LEDs."
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.surface,
+                topBar = {
+                    TopAppBar(
+                        title = { Text(detail?.title ?: if (tab == 0) "Reveal Hi" else tabs[tab].first) },
+                        navigationIcon = {
+                            if (detail != null) IconButton(onClick = ::back) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                            }
+                        },
+                        actions = {
+                            if (detail == null && tab == 0) IconButton(onClick = { detail = Detail.CONNECTION }) {
+                                Icon(Icons.Rounded.Settings, "Connection settings")
+                            }
+                        },
+                    )
+                },
+                snackbarHost = { SnackbarHost(snackbar) },
+                bottomBar = {
+                    if (!wide && detail == null) NavigationBar {
+                        tabs.forEachIndexed { i, (label, icon) ->
+                            NavigationBarItem(tab == i, { tab = i }, { Icon(icon, null) }, label = { Text(label) })
+                        }
                     }
-                    1 -> AlertSettings(hi) {
-                        context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                },
+            ) { insets ->
+                Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),
+                    contentAlignment = Alignment.TopCenter) {
+                    states.SaveableStateProvider(detail?.name ?: tabs[tab].first) {
+                        Column(
+                            Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            val go: (Detail) -> Unit = { detail = it }
+                            when (detail) {
+                                Detail.STYLE -> StyleScreen(hi)
+                                Detail.SCHEDULE -> Schedule(hi)
+                                Detail.TIMER -> TimerScreen(hi, notify)
+                                Detail.COMPOSE -> Composer(hi)
+                                Detail.MUSIC -> MusicScreen(hi, toggleMusic)
+                                Detail.MANUAL -> ManualLights(hi)
+                                Detail.CONNECTION -> Connection(hi, request, open)
+                                null -> when (tab) {
+                                    0 -> Dashboard(hi, request, monitor, open, permissions, go)
+                                    1 -> AlertSettings(hi, permissions, monitor, go)
+                                    else -> Tools(hi, go)
+                                }
+                            }
+                        }
                     }
-                    2 -> Composer(hi)
-                    3 -> Tools(hi, monitor, toggleMusic)
                 }
             }
         }

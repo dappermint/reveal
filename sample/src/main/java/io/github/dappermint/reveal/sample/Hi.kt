@@ -3,6 +3,8 @@ package io.github.dappermint.reveal.sample
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -20,6 +22,11 @@ internal data class Playing(val cue: Cue, val start: Long, val id: Long) {
 
 class HiApplication : Application() {
     internal val controller by lazy { Hi(this) }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        controller.syncColor()
+    }
 }
 
 /** One SDK session, shared by the activity and the user-started monitoring service. */
@@ -37,7 +44,13 @@ internal class Hi(private val app: Application) {
     private val submitPending = Runnable { pending?.let { pending = null; offer(it) } }
     private val expire = Runnable { playing = null }
     var listener: Alerts? = null
-    var options by mutableStateOf(Options.load(prefs.getString("options", null)))
+    // The same bright accent tone works on the LEDs in both light and dark mode.
+    private fun systemColor(): Int? = if (Build.VERSION.SDK_INT >= 31)
+        app.getColor(android.R.color.system_accent1_200) and 0xffffff else null
+    var accent by mutableStateOf(systemColor())
+        private set
+    var options by mutableStateOf(prefs.getString("options", null)?.let(Options::load) ?:
+        Options(color = accent ?: colors.first(), followSystem = accent != null))
         private set
     var running by mutableStateOf(false)
         private set
@@ -61,6 +74,12 @@ internal class Hi(private val app: Application) {
         private set
     var waitingForFlip by mutableStateOf(false)
         private set
+    var timerPaused by mutableStateOf(false)
+        private set
+    val hasTimer get() = remaining > 0
+    val timerDeadline get() = focus.deadline
+    val timerPercent get() = if (focus.running) remaining * 100.0 / focus.total else 100.0
+    val needsService get() = running || hasTimer || playing?.cue?.owner == "finished" || pending?.owner == "finished"
     var bedtime by mutableStateOf(false)
         private set
     var battery by mutableIntStateOf(-1)
@@ -69,19 +88,30 @@ internal class Hi(private val app: Application) {
     var message by mutableStateOf("")
     val connected get() = client != null
 
+    init { syncColor() }
+
+    fun syncColor() {
+        val current = systemColor()
+        accent = current
+        if (options.followSystem && current != null && options.color != current)
+            configure(options.copy(color = current))
+    }
+
     fun configure(next: Options) {
         options = next
         prefs.edit { putString("options", next.encode()) }
         waitingCount = signals.essential(options).size
-        if (running) {
-            if (playing?.cue?.priority != 100) stop()
-            checkConditions()
-        }
+        if (running && playing?.cue?.priority != 100 && playing?.cue?.owner !in timerOwners) stop()
+        checkConditions()
     }
 
     fun visible(show: Boolean) {
         visible = show
-        if (show) connect() else if (!running) disconnect()
+        if (show) {
+            syncColor()
+            checkConditions()
+            connect()
+        } else if (!needsService) disconnect()
     }
 
     fun connect() {
@@ -111,13 +141,21 @@ internal class Hi(private val app: Application) {
         updateSilence()
     }
 
+    private fun startService(action: String): Boolean = try {
+        app.startForegroundService(Intent(app, HiService::class.java).setAction(action))
+        true
+    } catch (_: IllegalStateException) {
+        message = "Keep Reveal Hi open and try again."
+        false
+    }
+
     fun start() {
-        if (!running) app.startForegroundService(Intent(app, HiService::class.java))
+        if (!running) startService(HiService.MONITOR)
     }
 
     fun pause() {
-        app.stopService(Intent(app, HiService::class.java))
         serviceChanged(false)
+        if (!needsService) app.stopService(Intent(app, HiService::class.java))
     }
 
     fun serviceChanged(enabled: Boolean) {
@@ -127,12 +165,11 @@ internal class Hi(private val app: Application) {
             listener?.loadCurrent()
             checkConditions()
         } else {
-            down = false
+            if (!waitingForFlip) down = false
             updateSilence()
             clearNotices()
-            cancelFocus()
-            stop()
-            if (!visible) disconnect()
+            if (playing?.cue?.owner !in timerOwners && pending?.owner !in timerOwners) stop()
+            if (!visible && !needsService) disconnect()
         }
     }
 
@@ -141,7 +178,7 @@ internal class Hi(private val app: Application) {
         down = value
         if (down) nextReminder = 0
         updateSilence()
-        if (silenced) {
+        if (silenced && running) {
             offer(Cue("flip", "Flip to quiet", 35, Effect.breathe(Frame.fill(options.color), 550, 0, 1)))
         } else if (!down) stop("flip")
     }
@@ -173,7 +210,8 @@ internal class Hi(private val app: Application) {
     fun posted(n: Notice, replay: Boolean) {
         if (!running) return
         val prior = signals.active[n.key]
-        if (prior?.incoming == true && !n.incoming) stop(n.key)
+        if (prior?.incoming == true && !n.incoming ||
+            prior?.percent != null && (n.percent == null || n.percent == 0)) stop(n.key)
         if (!n.ongoing || n.incoming) recent = (listOf(n.source) + recent).distinct().take(32)
         val cue = signals.post(n, options, replay)
         waitingCount = signals.essential(options).size
@@ -202,7 +240,7 @@ internal class Hi(private val app: Application) {
 
     fun offer(cue: Cue) {
         val time = now()
-        if (cue.priority != 100 && (!running && cue.owner != "music" || bedtime)) return
+        if (cue.priority != 100 && (bedtime || !running && cue.owner != "music" && cue.owner !in timerOwners)) return
         val active = playing
         if (active != null && time < active.end && active.cue.priority > cue.priority) return
         if (time < nextSend) {
@@ -240,13 +278,24 @@ internal class Hi(private val app: Application) {
 
     fun startFocus(minutes: Int, onFlip: Boolean) {
         stop("timer")
+        if (!running && !hasTimer && !startService(HiService.TIMER)) return
+        stop("finished")
+        timerPaused = false
         focus.start(now(), minutes * 60_000L, onFlip)
         waitingForFlip = onFlip
         remaining = focus.total
     }
 
+    fun toggleFocusPause() {
+        focus.togglePause(now())
+        timerPaused = focus.paused
+        remaining = focus.left(now())
+        if (timerPaused) stop("timer")
+    }
+
     fun cancelFocus() {
         focus.cancel()
+        timerPaused = false
         remaining = 0
         waitingForFlip = false
         stop("timer")
@@ -262,7 +311,7 @@ internal class Hi(private val app: Application) {
     }
 
     fun tick(onFinish: () -> Unit) {
-        if (!running) return
+        if (!needsService) return
         val time = now()
         checkConditions()
         if (time >= nextConnect) {
@@ -273,11 +322,11 @@ internal class Hi(private val app: Application) {
         if (focus.running) {
             val cue = focus.tick(time, down, options.color)
             waitingForFlip = focus.waiting
-            remaining = if (focus.waiting) focus.total else (focus.deadline - time).coerceAtLeast(0)
+            remaining = focus.left(time)
             if (cue != null) offer(cue)
             if (!focus.running) onFinish()
         }
-        if (bedtime) return
+        if (bedtime || !running) return
         val call = signals.ringing(options)
         if (call != null && playing?.cue?.owner != call.owner) offer(call)
         if (time >= nextReminder && waitingCount > 0 && playing == null) {
@@ -287,6 +336,7 @@ internal class Hi(private val app: Application) {
     }
 
     companion object {
+        private val timerOwners = setOf("timer", "finished")
         fun get(context: Context) = (context.applicationContext as HiApplication).controller
         fun now() = SystemClock.elapsedRealtime()
     }

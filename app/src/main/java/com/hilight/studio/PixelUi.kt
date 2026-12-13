@@ -2,13 +2,8 @@ package com.hilight.studio
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,14 +16,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -53,12 +47,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
@@ -123,7 +115,7 @@ fun SectionTitle(text: String, trailing: (@Composable () -> Unit)? = null) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -138,7 +130,7 @@ fun Caption(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Status chip with a breathing dot, the way Pixel shows a live connection. */
+/** A short text label keeps connection state clear without continuous animation. */
 @Composable
 fun LivePill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
     val bg by animateColorAsState(
@@ -158,75 +150,10 @@ fun LivePill(text: String, ok: Boolean, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        BreathingDot(fg, animate = ok)
         Text(text, style = MaterialTheme.typography.labelLarge, color = fg)
     }
 }
 
-@Composable
-fun BreathingDot(color: Color, animate: Boolean, size: Int = 8) {
-    val transition = rememberInfiniteTransition(label = "dot")
-    val alpha by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1100), repeatMode = RepeatMode.Reverse),
-        label = "dotAlpha",
-    )
-    Box(
-        Modifier
-            .size(size.dp)
-            .background(color.copy(alpha = if (animate) alpha else 0.5f), CircleShape)
-    )
-}
-
-/** Quick-Settings style tile: big rounded square, icon over label, springy. */
-@Composable
-fun PixelTile(
-    label: String,
-    icon: ImageVector,
-    accent: Color,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val haptics = LocalHapticFeedback.current
-    val container by animateColorAsState(
-        if (enabled) accent.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "tileBg",
-    )
-    Column(
-        modifier
-            .pressSquash(pressed, min = 0.94f)
-            // clip first: an unclipped ripple paints a rectangle outside the tile's rounded shape
-            .clip(MaterialTheme.shapes.medium)
-            .background(container)
-            // A greyed tile must not act: the Live tests stayed tappable with HiLight switched off.
-            .clickable(enabled = enabled, interactionSource = interaction, indication = ripple()) {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            }
-            .padding(vertical = 14.dp, horizontal = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (enabled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            textAlign = TextAlign.Center,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** Big primary toggle row, haptic on change like the system's own switches. */
 @Composable
 fun PixelToggleRow(
     title: String,
@@ -234,26 +161,13 @@ fun PixelToggleRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.fillMaxWidth(0.72f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            if (subtitle != null) {
-                Spacer(Modifier.height(2.dp))
-                Caption(subtitle)
-            }
+    SwitchRow(checked, true, onChange) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (subtitle != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onChange(it)
-            },
-        )
     }
 }
 
@@ -264,27 +178,33 @@ fun ToggleRow(
     enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    SwitchRow(checked, enabled, onChange) {
         Text(
             label,
             style = MaterialTheme.typography.bodyLarge,
-            color = if (enabled) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).padding(end = 12.dp),
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Switch(
-            checked = checked,
-            enabled = enabled,
-            onCheckedChange = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+}
+
+@Composable
+private fun SwitchRow(
+    checked: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+    label: @Composable () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch) {
+                haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                 onChange(it)
-            },
-        )
+            }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) { label() }
+        Switch(checked = checked, enabled = enabled, onCheckedChange = null)
     }
 }
 

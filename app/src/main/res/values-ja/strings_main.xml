@@ -10,8 +10,8 @@
 
     <!-- Spoken descriptions of the device illustration. Read aloud rather than seen, so they are full
          sentences and can be longer than a label would be. -->
-    <!-- "%1$s, camera bar with the HiLight array. %2$s" -->
-    <string name="hero_description">%1$s、HiLight の LED アレイがあるカメラバーです。%2$s</string>
+    <!-- "%1$s, rear view. %2$s" -->
+    <string name="hero_description">%1$s の背面。%2$s</string>
     <!-- "This model has no HiLight array." -->
     <string name="hero_no_array">この機種に HiLight の LED アレイはありません。</string>
     <!-- "The array is off." -->
@@ -23,4 +23,9 @@
     <!-- "Preview off: %1$s" -->
     <string name="hero_strip_off">プレビューはオフです: %1$s</string>
 
+    <string name="preview_choose_finish">プレビューの本体カラー</string>
+    <string name="preview_colour">色を選択</string>
+    <string name="preview_finish_unknown">本体の色を取得できません。自動設定では、色を検出するまで Obsidian が表示されます。</string>
+    <string name="preview_finish_detected">検出された本体カラーは %1$s です。この設定で変わるのはプレビューのみです。</string>
+    <string name="preview_match_phone">本体に合わせる</string>
 </resources>

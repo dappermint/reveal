@@ -47,7 +47,6 @@ fun PrivacyRulesSection(
     onDelete: (PrivacyRule) -> Unit,
 ) {
     PixelCard(tone = 2) {
-        SectionTitle(stringResource(R.string.privacy_section_title))
         Caption(stringResource(R.string.privacy_intro))
         Caption(stringResource(R.string.privacy_default_summary))
         Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {

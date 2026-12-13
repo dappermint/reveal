@@ -1,5 +1,14 @@
 # Changelog
 
+## Reveal 0.2.0 · Development build
+
+- Reworked Live around light status, one switch and a short test. Added hardware finish matching for Pixel 11 Pro and Pro XL, a manual finish picker, a shortcut to Reveal Hi and a Quick Settings tile setup action.
+- Removed light-time percentage reporting while preserving automatic rest and dimming. Incremented the renderer to revision 11 and status schema 7. The public SDK and protocol v1 are unchanged.
+- Added Material 3 dynamic colours, system light and dark themes and three main destinations in Reveal Hi. Existing fixed light colours and rules are preserved.
+- Both launcher icons use a ginger tabby. Look for the Hi sticker on Reveal Hi, including when Android themes the icons.
+- Added essential-only filtering, one-tap starring of recent alerts, independent call colours and support for segmented progress updates.
+- Separated the focus timer from notification monitoring, added pause and resume, and reworked the composer with tap pads, per-light editing, undo and confirmed imports.
+
 ## Reveal 0.1.1 · Development build
 
 - Added an Android light-control permission for same-signed Reveal Hi installations. Connected apps shows when Android manages access and links to its settings.

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="reveal_icon_background">#28243E</color>
     <!-- Framework theme keeps the app free of an appcompat dependency; all real styling is Compose. -->
     <style name="Theme.Reveal" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
