@@ -19,7 +19,7 @@ object Bridge {
 
     private const val TAG = "HiLightBridge"
     const val DIR_NAME = "hilight"
-    const val DEVICE_DIR = "/storage/emulated/0/Android/data/com.hilight.studio/files/hilight"
+    const val DEVICE_DIR = "/storage/emulated/0/Android/data/io.github.dappermint.reveal/files/hilight"
     private val statusCache = BridgeStatusCache()
 
     private fun dir(ctx: Context): File =
@@ -327,7 +327,7 @@ object Bridge {
                         -1,
                     ),
                     rendererServiceVersion = o.optInt("rendererServiceVersion", -1),
-                    // AdbHelper reaches its status loop only after Engine.start() succeeds.
+                    // RevealHelper reaches its status loop only after Engine.start() succeeds.
                     rendererReady = o.optBoolean("rendererReady", true),
                     mode = o.optString("mode", "-"),
                     ambientRemainingMs = o.optLong("ambientRemainingMs", 0),
@@ -462,6 +462,18 @@ object Bridge {
         }
     }
 
-    /** Monotonic-ish alert ids so the renderer can tell a new alert from a re-push. */
-    fun nextAlertId(): Long = SystemClock.elapsedRealtime()
+    private var lastAlertId = 0L
+
+    @Synchronized
+    fun nextAlertId(): Long = maxOf(lastAlertId + 1, SystemClock.elapsedRealtime()).also { lastAlertId = it }
+
+    internal fun sdkAlert(id: Long, startedAt: Long, effect: io.github.dappermint.reveal.sdk.Effect) =
+        JSONObject().apply {
+            put("id", id)
+            put("source", AlertSource.SDK.key)
+            put("pattern", "sequence")
+            put("startedAt", startedAt)
+            put("durationMs", effect.durationMs())
+            put("sequence", JSONArray().also { array -> effect.encode().forEach { array.put(it) } })
+        }
 }

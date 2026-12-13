@@ -161,7 +161,7 @@
     <string name="chat_scope_whole_app_hint">すべてのチャット、すべての送信者が対象です。</string>
     <!-- "One contact or chat" -->
     <string name="chat_scope_one_chat">特定の連絡先またはチャット</string>
-    <!-- "A colour for them alone, chosen from the chats HiLight has seen." -->
+    <!-- "A colour for them alone, chosen from the chats Reveal has seen." -->
     <string name="chat_scope_one_chat_hint">HiLight が検出したチャットから選んだ相手だけに色を設定します。</string>
 
     <!-- The chat picker. %1$s is the app throughout. "Seen" is 検出した rather than 見た, and stays
@@ -170,9 +170,9 @@
     <string name="chat_picker_title">チャットを選択</string>
     <!-- "Which chat in %1$s this rule watches." -->
     <string name="chat_picker_intro">このルールが監視する %1$s のチャットを選びます。</string>
-    <!-- "Chats HiLight has seen, newest first." -->
+    <!-- "Chats Reveal has seen, newest first." -->
     <string name="chat_seen_list_header">HiLight が検出したチャットを新しい順に表示しています。</string>
-    <!-- "No chats to list yet: HiLight has not seen a message from %1$s." -->
+    <!-- "No chats to list yet: Reveal has not seen a message from %1$s." -->
     <string name="chat_no_chats_yet">HiLight は %1$s からのメッセージをまだ検出していないため、表示できるチャットはありません。</string>
     <!-- "Group" — a pill beside a chat name, so there is no shorter form to take -->
     <string name="chat_badge_group">グループ</string>
@@ -187,7 +187,7 @@
     <string name="chat_learn_next_hint">最も確実で、実際の通知の名前を使います。</string>
     <!-- "Pick from contacts" -->
     <string name="chat_pick_contact">連絡先から選択</string>
-    <!-- "Opens the system picker, so HiLight reads only the contact you tap and never your address
+    <!-- "Opens the system picker, so Reveal reads only the contact you tap and never your address
          book. If the app shows a different name for them, the rule can miss." -->
     <string name="chat_pick_contact_hint">タップした連絡先だけを読み取りますが、アプリでの表示名が違うと一致しません。</string>
 
@@ -217,9 +217,9 @@
          pill says plainly that the wait cannot happen. -->
     <!-- "Not listening" -->
     <string name="chat_not_listening">待機できません</string>
-    <!-- "HiLight cannot watch for the next message yet." -->
+    <!-- "Reveal cannot watch for the next message yet." -->
     <string name="chat_no_access_title">HiLight はまだ次のメッセージを待てません。</string>
-    <!-- "Without notification access HiLight sees no notifications at all, and Android withdraws that
+    <!-- "Without notification access Reveal sees no notifications at all, and Android withdraws that
          access on its own once an app has gone unused for a while." -->
     <string name="chat_no_access_body">通知へのアクセスがないと、HiLight は通知を受け取れません。</string>
     <!-- "Open notification access" -->

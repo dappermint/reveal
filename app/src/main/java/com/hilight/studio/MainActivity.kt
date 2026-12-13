@@ -137,12 +137,12 @@ private fun App(store: Store, startInSetup: Boolean = false) {
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
-                            painter = painterResource(R.drawable.hilight_logo),
-                            contentDescription = "HiLight Studio logo",
+                            painter = painterResource(R.drawable.reveal_logo),
+                            contentDescription = null,
                             modifier = Modifier.size(32.dp),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("HiLight", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                     }
                 },
                 actions = {

@@ -1,50 +1,27 @@
-# Releasing HiLight Studio
+# Building Reveal
 
-GitHub releases are experimental prereleases signed with HiLight Studio's permanent release
-certificate.
+Use the repository Gradle wrapper with JDK 21 and Android SDK platform 37.0. Set `ANDROID_HOME` to the SDK. Install build tools 36.0.0 and 36.1.0, plus platform tools for ADB. The standalone helper and packaging scripts expect a Unix shell, `zip` and `shasum`.
 
-Keep signing files, passwords, and APKs out of Git. Android installs an update only when both APKs use
-the same application ID and signing identity.
+```sh
+./gradlew testDebugUnitTest build lint :sdk:publishToMavenLocal
+./scripts/build-helper.sh
+bash scripts/build-toolkit.sh
+```
 
-1. Update `versionCode` and `versionName` in `app/build.gradle.kts`.
-2. Add the user-visible changes to `CHANGELOG.md`.
-3. Run the release checks:
+The toolkit ZIP under `build/` contains both debug APKs, the SDK release AAR, SDK sources, a standalone Android Studio project and checksums. After extracting it, verify the files before building the independent example.
 
-   ```bash
-   ./gradlew --no-daemon :app:testDebugUnitTest :app:build :app:lint
-   ```
+```sh
+shasum -a 256 -c SHA256SUMS
+cd Reveal-Hi
+./gradlew :sample:assembleDebug :sample:testDebugUnitTest
+```
 
-4. On the maintainer Mac, build the optimized APK with the permanent keystore and passwords already
-   saved by Android Studio in macOS Keychain:
+`helper/build/reveal-helper.dex` is for renderer development. The usual ADB command reads the installed host APK and requires no separate dex. After any change to privileged renderer code, increment the renderer implementation revision and verify the optimized APK retains `com.hilight.core.RevealHelper` and `com.hilight.studio.HiLightUserService`.
 
-   ```bash
-   hilight-release
-   ```
+## Signing
 
-   The script retrieves both passwords without printing them, passes them only to a no-daemon Gradle
-   process, rejects an unsigned or differently signed APK, and copies the verified artifact to
-   `~/Library/Application Support/HiLight Studio/releases/v<version>/`. To install the verified APK
-   after building, add `--device <serial>`; installation then uses Android CLI delta deployment.
-   Run the command from the HiLight checkout being released. The repository copy remains available
-   as `./scripts/build-signed-release.sh` if the global helper is not installed.
+The toolkit is intended for development. `./gradlew :app:assembleRelease :sample:assembleRelease` builds unsigned APKs on a clean checkout. The host supports a local `key.properties` file or `REVEAL_STORE_FILE`, `REVEAL_STORE_PASSWORD`, `REVEAL_KEY_ALIAS` and `REVEAL_KEY_PASSWORD`. Keep the keystore and passwords outside version control. Use a separate, stable signing identity for this fork. Android requires a consistent signer for updates.
 
-   A different machine can still provide an ignored `key.properties` file or the
-   `HILIGHT_STORE_FILE`, `HILIGHT_STORE_PASSWORD`, `HILIGHT_KEY_ALIAS`, and
-   `HILIGHT_KEY_PASSWORD` environment variables. Never paste their values into logs or commits.
-5. Refuse the release if Gradle produced `app-release-unsigned.apk`.
-6. Verify the certificate, privileged entry points, and SHA-256 digest:
+For the host, `scripts/build-signed-release.sh` verifies the configured lowercase SHA-256 certificate digest in `REVEAL_CERT_SHA256` and copies the verified APK outside the checkout. It can retrieve missing passwords from Android Studio’s macOS Keychain entries. The script only signs the host. Sign the companion separately using Android Studio or Android SDK signing tools. Changing the companion signer requires fresh access in Reveal.
 
-   ```bash
-   apksigner verify --verbose --print-certs HiLight-Studio-v<version>-experimental-signed.apk
-   "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages HiLight-Studio-v<version>-experimental-signed.apk | grep -E 'com.hilight.core.AdbHelper|com.hilight.studio.HiLightUserService'
-   shasum -a 256 HiLight-Studio-v<version>-experimental-signed.apk
-   ```
-
-7. Install it over the previous permanently signed release on a supported Pixel. Verify root when a
-   rooted device is available, plus Shizuku, ADB, one notification rule, and one privacy activity
-   rule.
-8. Create an annotated `v<version>-experimental` tag, push `main` and the tag, then create a GitHub
-   prerelease with the APK attached.
-9. Copy the matching changelog entry into the release notes and include the SHA-256 digest.
-
-Do not upload an unsigned APK, signing material, or an APK signed by a different identity.
+Before distributing a build, perform the [on-device checks](SDK.md#on-device-checks) on a supported Pixel. The unit and Robolectric suites exercise the protocol and software renderer. Physical output, firmware timing, thermal behavior and system interactions need device observation.

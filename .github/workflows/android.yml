@@ -22,10 +22,10 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android platform
-        run: sdkmanager --channel=3 'platforms;android-37.0' 'build-tools;36.1.0'
+        run: sdkmanager --channel=3 'platforms;android-37.0' 'build-tools;36.0.0' 'build-tools;36.1.0'
       - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
       - name: Test, build, and lint
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:build :app:lint
+        run: ./gradlew --no-daemon testDebugUnitTest build lint :sdk:publishToMavenLocal
       - name: Build standalone helper
         run: ./scripts/build-helper.sh
       - name: Verify optimized privileged entry points
@@ -33,5 +33,13 @@ jobs:
           release_apk=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
           test -n "$release_apk"
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages "$release_apk" > "$RUNNER_TEMP/dex-packages.txt"
-          grep -q 'com.hilight.core.AdbHelper' "$RUNNER_TEMP/dex-packages.txt"
+          grep -q 'com.hilight.core.RevealHelper' "$RUNNER_TEMP/dex-packages.txt"
           grep -q 'com.hilight.studio.HiLightUserService' "$RUNNER_TEMP/dex-packages.txt"
+      - name: Build and test the standalone SDK consumer
+        run: |
+          bash scripts/build-toolkit.sh
+          unzip -q build/reveal-*.zip -d "$RUNNER_TEMP/reveal"
+          cd "$RUNNER_TEMP/reveal"
+          shasum -a 256 -c SHA256SUMS
+          cd Reveal-Hi
+          ./gradlew --no-daemon :sample:testDebugUnitTest :sample:assembleDebug

@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes to HiLight Studio are documented here.
+## Reveal 0.1.0 · Development build
+
+- Added a host with separate app identity, user consent, revocable per-installation grants and a bounded light service.
+- Added the Android SDK for independent RGB channels, keyframes, progress and finite animations.
+- Added Reveal Hi, a standalone implementation of protocol v1 with notification routing, a beat composer, timers and device signals.
+
+## HiLight Studio history
+
+The entries below refer to the upstream project and its test devices.
 
 ## 1.0.19-rc.1 — 2026-11-11
 

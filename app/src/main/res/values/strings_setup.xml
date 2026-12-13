@@ -13,7 +13,7 @@
 <resources>
 
     <!-- Compact project attribution at the top of Settings. The whole card opens the profile. -->
-    <string name="setup_attribution">Made with passion and care by Dhananjay Tech</string>
+    <string name="setup_attribution">Reveal builds on HiLight Studio by Dhananjay Tech</string>
     <string name="setup_attribution_external">Opens Dhananjay Tech on X</string>
 
     <!-- Auto-off. The trailing readout and the slider badge both come from the shared duration
@@ -88,7 +88,7 @@
     <string name="shizuku_error_dead_binder">service returned a dead binder</string>
     <string name="shizuku_error_too_old">Shizuku is too old; v12 or newer is required</string>
     <string name="shizuku_error_renderer_incompatible">The renderer didn\'t match this app, so restart Shizuku.</string>
-    <string name="shizuku_error_not_attached">Shizuku didn\'t accept HiLight, so restart the app.</string>
+    <string name="shizuku_error_not_attached">Shizuku didn\'t accept Reveal, so restart the app.</string>
     <string name="shizuku_unreachable">Could not reach Shizuku.</string>
     <string name="shizuku_retry">Retry</string>
     <!-- Said when there is no browser to open the Shizuku listing in. -->
@@ -114,7 +114,7 @@
     <string name="setup_state_needed">needed</string>
     <string name="setup_notif_body">Lets rules see which app notified you.</string>
     <string name="setup_open_notif_access">Open notification access</string>
-    <string name="setup_inspector_body">Shows what HiLight reads from each notification, without message text.</string>
+    <string name="setup_inspector_body">Shows what Reveal reads from each notification, without message text.</string>
     <string name="setup_inspector_button">Notification inspector</string>
 
     <!-- The remembered chat names, which exist so per-contact rules need no typing. Said two ways
@@ -153,13 +153,13 @@
     <!-- The self test posts a real notification from this app, so the channel name is seen in the
          system's own notification settings as well. -->
     <string name="setup_test_title">End-to-end test</string>
-    <string name="setup_test_body">Add a rule for HiLight Studio first.</string>
+    <string name="setup_test_body">Add a rule for Reveal first.</string>
     <string name="setup_test_button">Post test notification</string>
     <string name="setup_test_delay_button">Post in 5 seconds</string>
     <string name="setup_test_countdown">Posting in %1$ds…</string>
     <string name="setup_test_blocked_hilight_off">Turn HiLight on first.</string>
     <string name="setup_selftest_channel">Self test</string>
-    <string name="setup_selftest_title">HiLight self test</string>
+    <string name="setup_selftest_title">Reveal self test</string>
     <string name="setup_selftest_body">If a rule exists for this app, the LEDs just fired</string>
 
     <!-- Privacy-safe renderer evidence for stuck-LED reports. -->
@@ -182,7 +182,7 @@
     <string name="setup_root_active">Root active</string>
     <string name="setup_root_available_body">Turn HiLight on and approve the root request.</string>
     <string name="setup_root_requesting_body">Waiting for your root manager’s approval.</string>
-    <string name="setup_root_starting_body">Starting the HiLight renderer with root access.</string>
+    <string name="setup_root_starting_body">Starting the Reveal renderer with root access.</string>
     <string name="setup_root_active_body">Using root directly.</string>
     <string name="setup_root_error_body">Root couldn\'t start, so retry or use another method.</string>
     <string name="setup_root_retry">Retry root</string>

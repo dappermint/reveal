@@ -67,7 +67,7 @@ internal fun rootStopFailureCode(code: Int): RootFailureCode = when (code) {
 internal fun rootHeartbeatBlocksRecovery(status: HelperStatus): Boolean =
     status.alive
 
-/** Direct root transport. The existing file bridge and AdbHelper remain the renderer. */
+/** Direct root transport. The existing file bridge and RevealHelper remain the renderer. */
 class RootBackend(private val ctx: Context) : Backend {
 
     enum class State { CHECKING, UNAVAILABLE, AVAILABLE, REQUESTING, STARTING, RUNNING, DENIED, ERROR }
@@ -326,7 +326,7 @@ class RootBackend(private val ctx: Context) : Backend {
 
     /**
      * Stops only a bridge renderer that has proved it processed the staged idle document. The TERM
-     * signal runs AdbHelper's shutdown hook, which performs one final Engine.stop cleanup. If a known
+     * signal runs RevealHelper's shutdown hook, which performs one final Engine.stop cleanup. If a known
      * renderer disappears before acknowledging release, root takeover fails closed.
      */
     private fun releaseAndStopBridgeRenderer(stagedRevision: Long) {

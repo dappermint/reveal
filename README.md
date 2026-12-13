@@ -1,229 +1,59 @@
-<img src="docs/media/hilight-studio-logo.png" alt="HiLight Studio logo" width="112" align="right">
+# Reveal
 
-# HiLight Studio
+Reveal gives Android apps a way to control the eight RGB lights around the flash on a Pixel 11 Pro, Pro XL or Pro Fold. **Reveal Hi** is the everyday companion app and a full example of the public protocol. Both apps use Kotlin and Jetpack Compose. The SDK is a Java Android library that works from Kotlin or Java.
 
-Control the eight-LED HiLight array on Pixel 11 Pro devices.
+**Experimental development build · 0.1.0**. The renderer targets Android 17 (API 37). You can try Reveal Hi’s interactive preview on Android 8 or newer, even without a connected ring. This fork still needs physical testing on the Pixel models above.
 
-[![Android checks](https://github.com/DhananjayBhosale/hilight-studio/actions/workflows/android.yml/badge.svg)](https://github.com/DhananjayBhosale/hilight-studio/actions/workflows/android.yml)
-[![Latest release](https://img.shields.io/github/v/release/DhananjayBhosale/hilight-studio?include_prereleases&label=release)](https://github.com/DhananjayBhosale/hilight-studio/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2f81f7.svg)](LICENSE)
+| Component | Purpose |
+| --- | --- |
+| **Reveal** · `:app` | Approves apps, chooses the renderer, enforces limits and owns the lights. Includes the original HiLight Studio presets, rules and Quick Settings switch. |
+| **Reveal SDK** · `:sdk` | Offers per-LED RGB, arcs, progress, keyframes, finite effects, local previews, playback callbacks and an AIDL service contract. |
+| **Reveal Hi** · `:sample` | Implements protocol v1 as an independent Android app. All light output goes through the public SDK. |
+| **Renderer** · `core` | Runs in the user-approved Shizuku, ADB or root process. Checks incoming timelines and drives Android’s lights service. |
 
-<h2><strong>Open testing is now available on Google Play. <a href="https://play.google.com/store/apps/details?id=com.highlight.studio">Download Highlight Studio from the Play Store</a> — no Google Group is required.</strong></h2>
+## Try it
 
-> [!IMPORTANT]
-> HiLight Studio is experimental and supports only the Pixel 11 Pro, Pixel 11 Pro XL, and Pixel 11 Pro Fold on Android 17 (API 37). It is not affiliated with or endorsed by Google.
+If you have the toolkit ZIP, extract it and install `reveal-debug.apk` and `reveal-hi-debug.apk`. These are development builds. To build them from the [repository](https://github.com/dappermint/reveal), use JDK 21, Android SDK platform 37.0 and build tools 36.1.0.
 
-<p align="center">
-  <img src="docs/media/screen-live.png" alt="Live tab controlling the HiLight array on a Pixel 11 Pro XL" width="420">
-</p>
-
-## Features
-
-- Solid colours and animated patterns across all eight LEDs
-- Per-app rules for foreground use and notifications
-- Optional global or per-notification **face-down only** rules, with a first-use caution and live
-  position status
-- Customisable microphone and camera activity rules, with any built-in animation and colour, for any
-  app or one selected app
-- Per-contact rules: a colour for one person or one chat, picked from the chats HiLight has seen
-- Saved presets with import and export
-- Wallpaper-derived colours and a Quick Settings tile
-- Quiet hours, Do Not Disturb, Battery Saver, and low-battery controls
-- English and Japanese, selectable per app from Android's own language settings
-- Automatic root access when available, with Shizuku and ADB as fallbacks
-- Privacy-safe renderer diagnostics and a manual black-only LED cleanup retry
-- Manual update checks against the project's GitHub releases
-
-## Screenshots
-
-<table>
-<tr>
-<td width="33%"><img src="docs/media/screen-style.png" alt="Style tab with presets, patterns, and colour controls"></td>
-<td width="33%"><img src="docs/media/screen-apps.png" alt="Apps tab with per-app rules"></td>
-<td width="33%"><img src="docs/media/screen-setup.png" alt="Setup tab with access and safety controls"></td>
-</tr>
-<tr>
-<td align="center"><sub><b>Style</b></sub></td>
-<td align="center"><sub><b>Apps</b></sub></td>
-<td align="center"><sub><b>Setup</b></sub></td>
-</tr>
-</table>
-
-## Install
-
-### Google Play open test
-
-1. [Open Highlight Studio on Google Play](https://play.google.com/store/apps/details?id=com.highlight.studio) with the Google account used on your supported Pixel.
-2. Join the open test and install the app. No Google Group or email signup is required.
-
-The Play edition installs separately from the experimental GitHub build and starts with its own settings.
-
-### GitHub experimental APK
-
-For manual installation, use ADB. Play Protect may block direct installs from a browser or file manager because the app uses notification access for LED alerts.
-
-1. Download the signed APK from the [latest GitHub prerelease](https://github.com/DhananjayBhosale/hilight-studio/releases) to your computer.
-2. Connect a supported Pixel with USB debugging enabled and approve the computer on the phone.
-3. From the folder containing the APK, run:
-
-```bash
-adb install -r HiLight-Studio-v1.0.12-experimental-signed.apk
+```sh
+./gradlew :app:assembleDebug :sample:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r sample/build/outputs/apk/debug/sample-debug.apk
 ```
 
-If you previously installed v1.0.3 or an older debug-signed build, uninstall it once before installing a permanently signed release because the signing certificates are different:
+1. **Open Reveal** once. Choose one renderer in **Setup**. On a stock phone, start [Shizuku](https://shizuku.rikka.app/) via wireless debugging and approve Reveal. Alternatively, use the ADB command shown in Setup or run `./scripts/start-helper.sh` from the repository. A rooted phone can also use the existing root backend. Restart Shizuku or the ADB helper after reboot.
+2. Turn on the switch in **Live**. Check that the renderer reports eight LEDs. For a quiet baseline, leave ambient lighting off. Avoid running a second HiLight controller or duplicating notification rules across the two apps.
+3. **Open Reveal Hi → Ring → Allow access**. Confirm the package `io.github.dappermint.reveal.hi` in Reveal. Tap **Play pattern**. Revoke a grant at any time in **Reveal → Setup → Connected apps**.
+4. For automatic lights, enable **Background monitoring** in Reveal Hi. In **Alerts**, grant Android notification access for calls, messages, progress and flip-to-quiet. Monitoring is user-started and has a Stop action. It must be started again after a reboot.
 
-```bash
-adb uninstall com.hilight.studio
-adb install HiLight-Studio-v1.0.12-experimental-signed.apk
+Android restricts direct device light control. Only the host’s helper needs elevated access. The SDK has no privileged permission, account, network or API key requirement. See [the upstream hardware findings](https://github.com/DhananjayBhosale/hilight-studio/blob/d9cf449561782032a49e4d3e9983fa64c0235b16/docs/TECHNICAL.md) for the permission and device details.
+
+## What Reveal Hi does
+
+- **Ring** previews patterns, adjusts brightness and color, shows a charge meter on plug-in and at full charge, and displays media volume changes. Flip to quiet requests silent alerts while the phone is face down and the light route is ready. Android controls whether the request takes effect.
+- **Alerts** maps apps, channels and conversations to colors and patterns. A conversation wins over its channel, then the app default applies. Calls repeat while the incoming notification is present. Live progress fills the ring when another app reports a percentage. Essential reminders share up to eight segments and breathe for 1.8 seconds every 15 seconds until dismissed.
+- **Compose** provides an eight-beat sequencer. Paint one LED at a time, adjust tempo, add fades, audition tones, and save or import a beat as JSON. Choose **My beat** for calls, notifications or specific rules. Tones play only during composition previews.
+- **Tools** includes a focus timer with an optional face-down start, music visualization while visible, reverse and split progress, a short white ring light, countdowns, a weekly bedtime schedule and connection controls.
+
+Reveal Hi follows the strip-based [Glyph Interface](https://support.nothing.tech/hc/en-us/articles/16770135458193-What-is-the-Glyph-Interface) interaction model. It has its own protocol. Apps built for Nothing’s SDK need to integrate Reveal, and Android retains control of system ringtones, notifications and the dialer. Call and conversation identification depends on what the posting app provides. The visualizer depends on Android making the playback mix available.
+
+## Develop with Reveal
+
+```kotlin
+val route = Frame.BLACK.with(0, 0xCAFF64).with(7, 0x386911)
+val orbit = Effect.rotate(route, 125, false, 3)
+val request = client.play(orbit)  // After the READY callback
 ```
 
-The published APK is an experimental release signed with HiLight Studio's permanent release
-certificate. v1.0.12 updates any release carrying that same certificate normally.
+The [SDK guide](docs/SDK.md) covers installation, consent, session lifetime, Java and Kotlin examples, the wire format, and checking your integration on a phone. Run `bash scripts/build-toolkit.sh` to build `build/reveal-0.1.0.zip` with both APKs, an AAR, SDK sources and a standalone Reveal Hi project. See [building and signing](docs/RELEASING.md) for verification commands.
 
-HiLight Studio needs privileged access to the Android lights service. The renderer must be restarted after every reboot.
+## Privacy and hardware limits
 
-### Root
+- Reveal Hi has no internet permission. It uses app, channel, conversation and progress fields locally. A saved rule can contain a conversation ID or display title. Notification bodies and audio are never included in the SDK payload or beat export. Audio permission is requested only for the optional music visualizer. Reveal’s manual update check contacts GitHub.
+- Each grant belongs to one installation. The host checks Binder identity and the installed signing certificates. Stopping a session, revoking access or losing its client cancels that client’s active effect. The host’s master switch, privacy indicators, quiet hours, device guards and hardware protections still apply.
+- An SDK effect lasts at most 60 seconds. Sustained light tapers after 10 seconds, and the renderer reserves half of each ten-minute duty window for rest. Effects may flash. Avoid flashing effects if sensitive to light.
+- Short continuous effects can use Android 17 light sequences. The helper renders other effects in software. Deep sleep can delay software frames, cleanup, timers and reminders. Android’s acknowledgement cannot confirm that a physical LED changed. If an LED sticks, turn off Reveal, use the cleanup control in Setup and stop any competing renderer.
 
-If the phone is rooted, open HiLight Studio and turn it on. The app detects root automatically and
-uses it instead of Shizuku or ADB. Approve the one-time request from your root manager when it
-appears; no other setup is needed.
+## Credits
 
-### Shizuku
-
-1. Install [Shizuku](https://shizuku.rikka.app/) v12 or newer.
-2. Start it using Wireless debugging.
-3. Open HiLight Studio, go to **Setup**, tap **Request access**, and approve the request.
-
-Restart Shizuku after each reboot, then reopen HiLight Studio. v1.0.9 checks the renderer identity
-before replaying the visible/current state. It may send a minimal disabled state to hold output dark
-while an old daemon is removed and rebound once; if ownership is still unresolved, the app fails
-closed.
-
-### ADB
-
-1. Enable **Developer options** and **USB debugging** on the phone.
-2. Install and open HiLight Studio once so it can create its state files.
-3. In **Setup → ADB**, copy the single combined command for your desktop shell. It enumerates only the exact HiLight
-   helper/Shizuku process identities, sends cooperative termination, waits up to 6.5 seconds for
-   confirmed exit, and only then starts a fresh helper with a per-process instance ID. Starting is
-   skipped if any old renderer survives. Contributors on macOS or Linux can run
-   `./scripts/start-helper.sh`, which applies the same fence.
-
-The helper runs in the background and redirects output to its log, so the combined command normally
-prints nothing. Startup can take roughly 2–3 seconds while the renderer completes synchronous
-black-only cleanup. Direct `AdbHelper` launches must pass a valid explicit `--instance` value; use the
-Setup command or script so that identity and the singleton lock are configured correctly.
-
-Check the helper log:
-
-```bash
-adb shell cat /data/local/tmp/hilight.log
-```
-
-A successful start reports `connected: 8 HiLight LEDs`. If that message does not appear after the
-startup cleanup window, confirm that you copied the command for the correct desktop shell.
-
-### Check renderer ownership or report a stuck LED
-
-Only one renderer can drive the array. After cleanup settles, HiLight should own zero sessions while
-it is off or dark, and exactly one only while it is visibly driving the LEDs. Under **Setup**, **Copy
-LED diagnostics** reports this as `session.open` without copying notification content, package names,
-accounts, device identifiers, or logcat.
-
-With no call, Gemini, or other stock Pixel effect active, the total framework session count can also
-be checked with:
-
-```bash
-adb shell dumpsys lights | grep -c "Session token="
-```
-
-Expect `0` after HiLight cleanup settles and `1` while HiLight is visibly driving. If ownership is
-wrong, copy and run the current command from **Setup → ADB** again.
-
-If a physical LED remains lit after an animation expires, turn HiLight off, wait for the automatic
-three-pass cleanup to finish, then use **Retry LED cleanup** under **Setup**. The retry sends only
-black states and does not flash colours. Copy LED diagnostics before restarting anything and attach
-it to the bug report with the Pixel model, Android build, transport, pattern, and reproduction count.
-The diagnostics can prove what Android accepted and which session closed; only observation of the
-phone can prove whether the LED itself switched off. See the
-[affected-device validation protocol](docs/specs/2026-08-27-stuck-led-1-0-9.md#affected-device-release-gate).
-
-After setup, grant **Notification access** for notification rules and **Usage access** for
-foreground-app rules. Privacy activity rules observe Android's active microphone or camera state in
-the privileged renderer and do not need either permission. Turn on **Live**, then choose a look in
-**Style**. A new installation starts with its always-on style set to **Off**.
-
-## Safety limits
-
-The renderer enforces these limits even if app state is edited:
-
-- Ambient effects stop after 30 seconds by default and can be raised to 5 minutes. The renderer also
-  enforces that five-minute ceiling, so a modified bridge document cannot bypass it.
-- Notification effects are limited to 1 minute.
-- Privacy activity rules run only while the microphone or camera remains active. Their default rhythm
-  is 10 seconds on, 10 seconds off, with a 1-minute maximum per continuous use.
-- Sustained brightness tapers after 10 seconds of continuous light.
-- The array can be active for at most half of any 10-minute window.
-- Battery Saver, low-battery, quiet-hours, screen-state, and Do Not Disturb rules can pause output.
-
-Long, continuous use of the HiLight LEDs has not been tested. If you build the project yourself, you can change the timing and safety values in your copy. Custom builds are your responsibility.
-
-See [Technical details](docs/TECHNICAL.md) for the renderer architecture, hardware findings, device verification, and known limits.
-
-## Privacy
-
-HiLight Studio has no analytics, account system, or telemetry. It uses the internet only when you
-tap **Check for updates** under Setup, which fetches public release information from GitHub. No app
-rules, notification data, or settings are sent. App rules and presets stay on the device.
-Notification and usage access are optional and are used locally for the rules you enable. Privacy
-activity rules observe only whether Android reports the microphone or camera as active; HiLight never
-reads or records audio, video, or their contents.
-
-**Copy LED diagnostics** is local and allowlisted. It includes app/device build labels, renderer
-identity, transport, session lifecycle, cleanup outcome, and state revisions; it excludes notification
-content, package names, accounts, device serial, Android ID, and logcat.
-
-Per-contact rules read the sender's name from the notification itself, so they need no contacts permission — picking a contact by hand uses the system picker, which hands over only the row you tap. HiLight remembers the names of chats it has seen so the picker needs no typing; that list is stored on the device, is capped, and can be cleared at any time with **Forget remembered chats** under Setup. Message text is never stored, never logged, and never included in anything the notification inspector copies or shares.
-
-## Build from source
-
-Requirements:
-
-- JDK 21
-- Android SDK platform 37.0
-- Android Studio or a command-line Android SDK installation
-
-```bash
-git clone https://github.com/DhananjayBhosale/hilight-studio.git
-cd hilight-studio
-./gradlew :app:testDebugUnitTest :app:build :app:lint
-```
-
-Build an installable developer APK with:
-
-```bash
-./gradlew :app:assembleDebug
-```
-
-The APK is written under `app/build/outputs/apk/debug/`. You may fork the repository, change the source, and build your own version under the terms of the MIT License.
-
-I use AI tools like Codex, Claude Code, Cursor, and Antigravity to build HiLight Studio.
-
-## Contributing
-
-Issues and pull requests are welcome. Hardware reports should include the Pixel model, Android build,
-renderer transport, exact steps, reproduction count, and the output of **Copy LED diagnostics** when
-available. Do not include notification contents or other personal data.
-
-Read [Contributing](CONTRIBUTING.md) before opening a pull request. Security issues must follow the private process in [Security policy](SECURITY.md).
-
-## Project documents
-
-- [Changelog](CHANGELOG.md)
-- [Technical details](docs/TECHNICAL.md)
-- [Release process](docs/RELEASING.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-
-## License
-
-[MIT](LICENSE). You may use, modify, redistribute, and sell the project. Redistributed copies must retain the license notice.
+Forked from [HiLight Studio](https://github.com/DhananjayBhosale/hilight-studio) by Dhananjay Tech and contributors. Licensed under the [MIT License](LICENSE). The upstream technical notes, changelogs and store assets are retained as historical references. Reveal is independent of Google and Nothing.

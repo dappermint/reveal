@@ -142,6 +142,13 @@ final class SafetyGuard {
         return value > Long.MAX_VALUE - delta ? Long.MAX_VALUE : value + delta;
     }
 
+    /** A native sequence must end before either protection could change its brightness. */
+    boolean canAnimate(long remainingMs) {
+        return lastOutputVisible && !resting && remainingMs > 0
+                && remainingMs <= taperAfterMs - continuousLitMs
+                && remainingMs <= dutyWindowMs * maxDuty - litMsInWindow;
+    }
+
     boolean isResting() {
         return resting;
     }

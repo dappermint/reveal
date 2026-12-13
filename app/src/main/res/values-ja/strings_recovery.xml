@@ -5,7 +5,7 @@
     <string name="shizuku_recovery_help">Shizuku が停止したときに、セットアップを開く通知を送ります。</string>
     <!-- "Shizuku connection" -->
     <string name="shizuku_recovery_channel">Shizuku の接続</string>
-    <!-- "HiLight needs Shizuku" -->
+    <!-- "Reveal needs Shizuku" -->
     <string name="shizuku_recovery_title">HiLight に Shizuku が必要です</string>
     <!-- "Shizuku is unavailable to HiLight. Open Setup to start or reconnect it." -->
     <string name="shizuku_recovery_body">セットアップを開いて Shizuku を起動または再接続してください。</string>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="sdk_title">Connected apps</string>
+    <string name="sdk_empty">No apps have access. Connect from an app that supports the Reveal SDK.</string>
+    <string name="sdk_manage">These apps can play light patterns. Revoking access stops that app immediately.</string>
+    <string name="sdk_revoke">Revoke access</string>
+    <string name="sdk_request">Allow this app to control your HiLight ring?</string>
+    <string name="sdk_scope">This app can display colors and animations while Reveal is on, including in the background. It receives no notification contents or debugging access. Manage access in Reveal under Setup.</string>
+    <string name="sdk_allow">Allow light control</string>
+    <string name="sdk_decline">Cancel</string>
+</resources>

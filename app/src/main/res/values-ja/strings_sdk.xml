@@ -1,0 +1,10 @@
+<resources>
+    <string name="sdk_title">接続済みのアプリ</string>
+    <string name="sdk_empty">許可されたアプリはありません。Reveal SDK 対応アプリから接続してください。</string>
+    <string name="sdk_manage">これらのアプリはライトのパターンを再生できます。許可を取り消すと、そのアプリの再生は直ちに停止します。</string>
+    <string name="sdk_revoke">許可を取り消す</string>
+    <string name="sdk_request">このアプリによる HiLight の操作を許可しますか？</string>
+    <string name="sdk_scope">Reveal がオンの間、このアプリはバックグラウンドでもライトの色とアニメーションを操作できます。通知の内容やデバッグ権限は共有されません。許可は Reveal の設定で管理できます。</string>
+    <string name="sdk_allow">ライトの操作を許可</string>
+    <string name="sdk_decline">キャンセル</string>
+</resources>

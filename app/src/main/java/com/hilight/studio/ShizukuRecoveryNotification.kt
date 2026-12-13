@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import rikka.shizuku.Shizuku
 
 internal const val SHIZUKU_RECOVERY_CHANNEL = "shizuku_recovery"
-internal const val OPEN_SETUP_ACTION = "com.hilight.studio.OPEN_SETUP"
+internal const val OPEN_SETUP_ACTION = "io.github.dappermint.reveal.OPEN_SETUP"
 private const val RECOVERY_ID = 56
 
 internal fun shizukuUnavailableForNotice(state: ShizukuBackend.State, managerAlive: Boolean): Boolean =
@@ -98,7 +98,7 @@ class ShizukuRecoveryNotification(private val context: Context) {
         val body = context.getString(R.string.shizuku_recovery_body)
         runCatching {
             manager.notify(RECOVERY_ID, Notification.Builder(context, SHIZUKU_RECOVERY_CHANNEL)
-                .setSmallIcon(R.drawable.hilight_logo)
+                .setSmallIcon(R.drawable.reveal_mono)
                 .setContentTitle(context.getString(R.string.shizuku_recovery_title))
                 .setContentText(body).setStyle(Notification.BigTextStyle().bigText(body))
                 .setContentIntent(pending).setAutoCancel(true).setOnlyAlertOnce(true)

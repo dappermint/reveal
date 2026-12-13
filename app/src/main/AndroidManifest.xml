@@ -22,17 +22,20 @@
          debugging or from adb, and approves this app in Shizuku's own dialog. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
-        android:icon="@mipmap/ic_hilight_studio"
-        android:roundIcon="@mipmap/ic_hilight_studio"
+        android:dataExtractionRules="@xml/reveal_backup"
+        android:icon="@mipmap/ic_reveal"
+        android:roundIcon="@mipmap/ic_reveal"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.HiLightStudio">
+        android:theme="@style/Theme.Reveal">
 
         <activity
             android:name=".MainActivity"
@@ -49,6 +52,17 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name="io.github.dappermint.reveal.AccessActivity"
+            android:excludeFromRecents="true"
+            android:exported="true" />
+
+        <!-- Every request is checked against Binder UID, signing certificate and user grant. -->
+        <service
+            android:name="io.github.dappermint.reveal.RevealService"
+            android:exported="true"
+            tools:ignore="ExportedService" />
 
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
@@ -70,7 +84,7 @@
         <service
             android:name=".HiLightTile"
             android:exported="true"
-            android:icon="@drawable/hilight_logo"
+            android:icon="@drawable/reveal_mono"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

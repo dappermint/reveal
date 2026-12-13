@@ -264,7 +264,7 @@ interface Backend {
 }
 
 /**
- * Talks to the adb-started [com.hilight.core.AdbHelper] through the two JSON files.
+ * Talks to the adb-started [com.hilight.core.RevealHelper] through the two JSON files.
  *
  * The app must own the directory and both files: on external storage a file keeps its creator's UID,
  * and a file the shell created is unreadable here.

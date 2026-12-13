@@ -7,9 +7,9 @@ object RootCommand {
         require(apkPath.startsWith("/")) { "APK path must be absolute" }
         return "[ -r ${quote(apkPath)} ] || { echo 'installed APK is not readable'; exit 1; }; " +
             "CLASSPATH=${quote(apkPath)} " +
-            "nohup app_process / com.hilight.core.AdbHelper --owner root " +
+            "nohup app_process / com.hilight.core.RevealHelper --owner root " +
             "--instance ${quote(rendererInstanceId)} --exclusive --dir ${quote(bridgeDir)} " +
-            "> /data/local/tmp/hilight-root.log 2>&1 < /dev/null & echo ${'$'}!"
+            "> /data/local/tmp/reveal-root.log 2>&1 < /dev/null & echo ${'$'}!"
     }
 
     /**
@@ -32,11 +32,11 @@ object RootCommand {
         val readCmdline = "tr '\\000' ' ' < /proc/$pid/cmdline 2>/dev/null"
         val original = "printf '%s' \"${'$'}original\""
         val exactEntry = "$original | grep -Eq " +
-            "'^([^ ]*/)?app_process(32|64)? / com\\.hilight\\.core\\.AdbHelper( |${'$'})'"
+            "'^([^ ]*/)?app_process(32|64)? / com\\.hilight\\.core\\.RevealHelper( |${'$'})'"
         var identity = "$exactEntry && " + if (owner == "root") {
             "$original | grep -Fq -- ' --owner root '"
         } else {
-            "$original | grep -Fq 'com.hilight.core.AdbHelper' && " +
+            "$original | grep -Fq 'com.hilight.core.RevealHelper' && " +
                 "! $original | grep -Fq -- ' --owner root '"
         }
         if (rendererInstanceId.isNotEmpty()) {
@@ -73,7 +73,7 @@ object RootCommand {
                 "if { [ \"${'$'}x\" = app_process ] || " +
                 "[ \"${'$'}x\" = app_process32 ] || [ \"${'$'}x\" = app_process64 ]; } && " +
                 "[ \"${'$'}b\" = / ] && " +
-                "[ \"${'$'}c\" = com.hilight.core.AdbHelper ]; then exit $STOP_OTHER_RENDERER; fi; done"
+                "[ \"${'$'}c\" = com.hilight.core.RevealHelper ]; then exit $STOP_OTHER_RENDERER; fi; done"
         // A zombie has exited and released its binder session; only its parent can reap it.
         val readState = "st=''; { IFS= read -r st; } 2>/dev/null < /proc/$pid/stat; " +
             "s=${'$'}{st##*\") \"}; s=${'$'}{s%% *}"

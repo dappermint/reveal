@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "HiLightStudio"
-include(":app")
+rootProject.name = "Reveal"
+include(":app", ":sdk", ":sample")

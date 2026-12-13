@@ -26,9 +26,9 @@ internal sealed interface UpdateCheckResult {
  */
 internal object GitHubUpdateChecker {
     private const val RELEASES_API =
-        "https://api.github.com/repos/DhananjayBhosale/hilight-studio/releases?per_page=10"
+        "https://api.github.com/repos/dappermint/reveal/releases?per_page=10"
     private const val RELEASES_PAGE =
-        "https://github.com/DhananjayBhosale/hilight-studio/releases/tag/"
+        "https://github.com/dappermint/reveal/releases/tag/"
 
     fun check(currentVersionName: String): UpdateCheckResult {
         var connection: HttpURLConnection? = null
@@ -39,7 +39,7 @@ internal object GitHubUpdateChecker {
             connection.readTimeout = 8_000
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("X-GitHub-Api-Version", "2026-03-10")
-            connection.setRequestProperty("User-Agent", "HiLight-Studio/$currentVersionName")
+            connection.setRequestProperty("User-Agent", "Reveal/$currentVersionName")
 
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 connection.errorStream?.close()

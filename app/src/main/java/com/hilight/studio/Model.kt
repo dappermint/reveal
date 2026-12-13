@@ -65,7 +65,7 @@ enum class Pattern(
 enum class Trigger { NOTIFICATION, FOREGROUND }
 
 enum class AlertSource(val key: String) {
-    NOTIFICATION("notification"), PREVIEW("preview"), FOREGROUND("foreground")
+    NOTIFICATION("notification"), PREVIEW("preview"), FOREGROUND("foreground"), SDK("sdk")
 }
 
 /** A continuous Android privacy operation observed by the privileged renderer. */

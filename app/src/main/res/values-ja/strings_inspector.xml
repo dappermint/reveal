@@ -41,14 +41,14 @@
     <string name="inspector_privacy_note">名前、ID、構造のみで、メッセージ本文は表示も出力もされません。</string>
 
     <!-- How many notifications are listed. %1$d is the number of notifications. -->
-    <!-- "The last notification HiLight saw." -->
+    <!-- "The last notification Reveal saw." -->
     <string name="inspector_seen_one">HiLight が最後に検知した通知です。</string>
-    <!-- "The last %1$d notifications HiLight saw, newest first." -->
+    <!-- "The last %1$d notifications Reveal saw, newest first." -->
     <string name="inspector_seen_many">HiLight が最後に検知した %1$d 件の通知を、新しい順に表示します。</string>
 
     <!-- The export. The human-readable `note` value inside the JSON. %1$s is inspector_privacy_note. -->
-    <!-- "HiLight notification inspector, newest first. %1$s" -->
-    <string name="inspector_export_note">HiLight の通知インスペクター、新しい順です。%1$s</string>
+    <!-- "Reveal notification inspector, newest first. %1$s" -->
+    <string name="inspector_export_note">Reveal の通知インスペクター、新しい順です。%1$s</string>
     <!-- "Copied as JSON" — a toast, so no full stop -->
     <string name="inspector_copied_toast">JSON としてコピーしました</string>
     <!-- "Send inspector output" -->
@@ -60,7 +60,7 @@
     <!-- "Notifications appear here as they arrive, so leave this open — or reopen it once one has landed." -->
     <string name="inspector_empty_body">通知は届いた時点でここに表示されます。</string>
     <!-- "Nothing is seen at all without notification access. The list is kept in memory only, so it
-         empties whenever HiLight stops." -->
+         empties whenever Reveal stops." -->
     <string name="inspector_empty_access">通知へのアクセスが必要で、一覧は HiLight が停止すると消去されます。</string>
 
     <!-- The pill on each card. Three states, kept plainly distinct: only the first names a fault, and
@@ -93,7 +93,7 @@
     <!-- "This notification could not be read, so the fields below are missing rather than absent. That
          is a fault worth reporting with this output attached." -->
     <string name="inspector_read_failed_note">この通知は読み取れなかったため、この出力を添えて報告してください。</string>
-    <!-- "Group summary, which HiLight ignores so a chat cannot fire twice." -->
+    <!-- "Group summary, which Reveal ignores so a chat cannot fire twice." -->
     <string name="inspector_group_summary">同じチャットで 2 回点灯しないよう、HiLight が無視するグループのまとめ通知です。</string>
     <!-- "This app gave no name to match on, so no per-chat rule can be written from it. A rule for the
          whole app still works." — 連絡先別ルール throughout, one name for one feature.
@@ -103,9 +103,9 @@
     <!-- The foreground watcher's ongoing notification, and the channel it sits on. Both are read in
          the system notification settings and the shade, so they are as short as Android's own. -->
     <!-- "HiLight app watcher" -->
-    <string name="service_watcher_channel_name">HiLight のバックグラウンド監視</string>
-    <!-- "HiLight Studio" — product name, not translated -->
-    <string name="service_watcher_title">HiLight Studio</string>
+    <string name="service_watcher_channel_name">Reveal のバックグラウンド監視</string>
+    <!-- "Reveal" — product name, not translated -->
+    <string name="service_watcher_title">Reveal</string>
     <!-- "Watching for apps with light rules" — shade text, so a fragment with no full stop -->
     <string name="service_watcher_text">点灯ルールのあるアプリを監視中</string>
     <string name="service_watcher_text_face_down">端末が伏せられているか監視中</string>

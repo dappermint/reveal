@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Builds a verified HiLight release with the permanent signing identity saved by Android Studio.
+# Builds a verified Reveal release with the permanent signing identity saved by Android Studio.
 # Passwords are read from macOS Keychain and exist only in this short-lived, no-daemon build.
 set -euo pipefail
 
 SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-if [ -n "${HILIGHT_PROJECT_DIR:-}" ]; then
-  ROOT="$(cd "$HILIGHT_PROJECT_DIR" && pwd)"
+if [ -n "${REVEAL_PROJECT_DIR:-}" ]; then
+  ROOT="$(cd "$REVEAL_PROJECT_DIR" && pwd)"
 elif [ -x "$PWD/gradlew" ] && [ -f "$PWD/app/build.gradle.kts" ]; then
   ROOT="$PWD"
 else
   ROOT="$SCRIPT_ROOT"
 fi
-KEYSTORE="${HILIGHT_STORE_FILE:-$HOME/Library/Application Support/HiLight Studio/signing/hilight-studio-release.jks}"
-KEY_ALIAS="${HILIGHT_KEY_ALIAS:-hilight-studio}"
-EXPECTED_CERT="15c1a4b5af54c3833e8d94582bddd985631cd007ca3f86d314d4be0bd5d9d9de"
+KEYSTORE="${REVEAL_STORE_FILE:-$HOME/Library/Application Support/Reveal/signing/reveal-release.jks}"
+KEY_ALIAS="${REVEAL_KEY_ALIAS:-reveal}"
+EXPECTED_CERT="${REVEAL_CERT_SHA256:?Set the expected Reveal signing certificate SHA-256 digest}"
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
-OUTPUT_ROOT="${HILIGHT_RELEASE_OUTPUT_DIR:-$HOME/Library/Application Support/HiLight Studio/releases}"
+OUTPUT_ROOT="${REVEAL_RELEASE_OUTPUT_DIR:-$HOME/Library/Application Support/Reveal/releases}"
 DEVICE=""
 
 usage() {
@@ -53,8 +53,8 @@ cleanup() {
 }
 trap cleanup EXIT HUP INT TERM
 
-STORE_PASSWORD="${HILIGHT_STORE_PASSWORD:-}"
-KEY_PASSWORD="${HILIGHT_KEY_PASSWORD:-}"
+STORE_PASSWORD="${REVEAL_STORE_PASSWORD:-}"
+KEY_PASSWORD="${REVEAL_KEY_PASSWORD:-}"
 if [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
   [ "$(uname -s)" = "Darwin" ] \
     || { echo "signing passwords are missing and macOS Keychain is unavailable" >&2; exit 1; }
@@ -67,10 +67,10 @@ fi
 
 cd "$ROOT"
 ANDROID_HOME="$SDK" \
-HILIGHT_STORE_FILE="$KEYSTORE" \
-HILIGHT_STORE_PASSWORD="$STORE_PASSWORD" \
-HILIGHT_KEY_ALIAS="$KEY_ALIAS" \
-HILIGHT_KEY_PASSWORD="$KEY_PASSWORD" \
+REVEAL_STORE_FILE="$KEYSTORE" \
+REVEAL_STORE_PASSWORD="$STORE_PASSWORD" \
+REVEAL_KEY_ALIAS="$KEY_ALIAS" \
+REVEAL_KEY_PASSWORD="$KEY_PASSWORD" \
   ./gradlew --no-daemon :app:assembleRelease
 
 cleanup
@@ -102,7 +102,7 @@ VERSION="$($AAPT2 dump badging "$APK" \
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DEST_DIR="$OUTPUT_ROOT/v$VERSION"
-DEST="$DEST_DIR/HiLight-Studio-v${VERSION}-experimental-signed-${STAMP}.apk"
+DEST="$DEST_DIR/Reveal-v${VERSION}-experimental-signed-${STAMP}.apk"
 mkdir -p "$DEST_DIR"
 chmod 700 "$OUTPUT_ROOT" "$DEST_DIR"
 cp "$APK" "$DEST"

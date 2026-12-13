@@ -194,7 +194,7 @@ public final class HiLightUserService extends IHiLightService.Stub {
                 || "app_process32".equals(executable)
                 || "app_process64".equals(executable))
                 || !"/".equals(args[1])
-                || !"com.hilight.core.AdbHelper".equals(args[2])) {
+                || !"com.hilight.core.RevealHelper".equals(args[2])) {
             return false;
         }
         String owner = "adb";

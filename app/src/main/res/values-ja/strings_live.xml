@@ -117,7 +117,7 @@
          array rather than the name of the Off pattern, so it stays a string of its own — and in
          Japanese it is a different word: 消灯 for the dark array, オフ for the pattern. -->
     <!-- "HiLight" — product name -->
-    <string name="tile_label">HiLight</string>
+    <string name="tile_label">Reveal</string>
     <!-- "No renderer" — レンダラー未接続 is eight characters and the subtitle truncates, so the
          renderer is left implied, matching main_not_connected -->
     <string name="tile_no_renderer">未接続</string>

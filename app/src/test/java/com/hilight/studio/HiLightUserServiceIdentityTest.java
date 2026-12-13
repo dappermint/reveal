@@ -14,7 +14,7 @@ public final class HiLightUserServiceIdentityTest {
     @Test
     public void acceptsOnlyExactAdbHelperAndExpectedInstance() {
         byte[] adb = cmdline(
-                "app_process", "/", "com.hilight.core.AdbHelper",
+                "app_process", "/", "com.hilight.core.RevealHelper",
                 "--owner", "adb", "--instance", "adb-one");
 
         assertTrue(HiLightUserService.isExactAdbHelperCmdline(adb, "adb-one"));
@@ -23,7 +23,7 @@ public final class HiLightUserServiceIdentityTest {
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(adb, ""));
 
         byte[] legacy = cmdline("/system/bin/app_process", "/",
-                "com.hilight.core.AdbHelper");
+                "com.hilight.core.RevealHelper");
         assertTrue(HiLightUserService.isExactAdbHelperCmdline(legacy, ""));
         assertTrue(HiLightUserService.isExactAdbHelperCmdline(legacy, null));
     }
@@ -31,27 +31,27 @@ public final class HiLightUserServiceIdentityTest {
     @Test
     public void rejectsRootUnrelatedAndShellTextThatMerelyMentionsHelper() {
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(cmdline(
-                "app_process", "/", "com.hilight.core.AdbHelper",
+                "app_process", "/", "com.hilight.core.RevealHelper",
                 "--owner", "root", "--instance", "root-one"), null));
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(cmdline(
-                "sh", "-c", "kill com.hilight.core.AdbHelper"), null));
+                "sh", "-c", "kill com.hilight.core.RevealHelper"), null));
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(cmdline(
                 "app_process", "/", "com.example.Other"), null));
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(cmdline(
-                "sh", "/", "com.hilight.core.AdbHelper"), null));
+                "sh", "/", "com.hilight.core.RevealHelper"), null));
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(cmdline(
-                "app_process", "/", "com.example.Other", "com.hilight.core.AdbHelper"), null));
+                "app_process", "/", "com.example.Other", "com.hilight.core.RevealHelper"), null));
         assertFalse(HiLightUserService.isExactAdbHelperCmdline(cmdline(
-                "app_process", "/", "com.hilight.core.AdbHelper", "--unknown"), null));
+                "app_process", "/", "com.hilight.core.RevealHelper", "--unknown"), null));
     }
 
     @Test
     public void terminationSelectionNeverTargetsDifferentHelperPidOrInstance() {
         byte[] expected = cmdline(
-                "app_process", "/", "com.hilight.core.AdbHelper",
+                "app_process", "/", "com.hilight.core.RevealHelper",
                 "--owner", "adb", "--instance", "adb-one");
         byte[] other = cmdline(
-                "app_process", "/", "com.hilight.core.AdbHelper",
+                "app_process", "/", "com.hilight.core.RevealHelper",
                 "--owner", "adb", "--instance", "adb-two");
 
         assertTrue(HiLightUserService.shouldSignalAdbHelper(
@@ -65,7 +65,7 @@ public final class HiLightUserServiceIdentityTest {
     @Test
     public void presentUnreadableExpectedProcessRemainsUnresolved() {
         byte[] original = cmdline(
-                "app_process", "/", "com.hilight.core.AdbHelper",
+                "app_process", "/", "com.hilight.core.RevealHelper",
                 "--owner", "adb", "--instance", "adb-one");
         byte[] reused = cmdline("app_process", "/", "com.example.Other");
 

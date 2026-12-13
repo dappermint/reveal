@@ -78,6 +78,8 @@ public final class Engine {
 
     private JSONObject state = new JSONObject();
     private JSONObject alert;
+    private SdkTimeline timeline;
+    private SdkTimeline animating;
     private long alertId = -1;
     /** The current alert's renewal stamp; a new stamp on the same id extends it in place. */
     private long alertRenewal = 0;
@@ -270,6 +272,12 @@ public final class Engine {
                 gate.armAmbient(elapsedRealtime, ambientTimeoutMs);
             }
             JSONObject a = o.optJSONObject("alert");
+            timeline = null;
+            if (a != null && ("sdk".equals(a.optString("source")) ||
+                    "sequence".equals(a.optString("pattern")))) {
+                timeline = SdkTimeline.read(a, elapsedRealtime, lights.ledCount());
+                if (timeline == null) a = null;
+            }
             if (a == null) {
                 if (alert != null) Log.i("alert cleared");
                 alert = null;
@@ -283,6 +291,7 @@ public final class Engine {
                 long asked = a.optLong("durationMs", 4000);
                 // an open-ended alert (a "while this app is open" hold) still gets the global cap
                 long dur = asked <= 0 ? ambientTimeoutMs : Math.min(asked, ALERT_MAX_MS);
+                if (timeline != null) dur = timeline.remainingMs(elapsedRealtime);
                 if (id != alertId) {
                     alertId = id;
                     alertRenewal = renewal;
@@ -436,7 +445,7 @@ public final class Engine {
 
             // Existing state documents had no source field, so they retain the old alert-first
             // behavior. New foreground holds identify themselves and yield to privacy activity.
-            boolean finiteAlert = layer == OutputGate.Layer.ALERT &&
+            boolean finiteAlert = layer == OutputGate.Layer.ALERT && timeline == null &&
                     !"foreground".equals(alert == null ? "" : alert.optString("source", "legacy"));
 
             if (!finiteAlert && privacyOutputEnabled &&
@@ -495,7 +504,8 @@ public final class Engine {
                     );
                     return;
             }
-            int[] frame = renderer.frame(cfg, t, Math.max(1, lights.ledCount()));
+            int[] frame = timeline != null && cfg == alert ? timeline.frame(elapsedRealtime)
+                    : renderer.frame(cfg, t, Math.max(1, lights.ledCount()));
             int[] output = protect(frame, elapsedRealtime);
 
             // A threshold-dark trough inside an active animation is not the end of that effect. It
@@ -518,6 +528,15 @@ public final class Engine {
                 return;
             }
 
+            SdkTimeline playing = cfg == alert ? timeline : null;
+            if (animating != null) {
+                // Still evaluate the gate, privacy, duty and brightness on every tick.
+                if (animating == playing && lights.isSessionOpen() && priority == lights.sessionPriority()
+                        && dim == 1.0 && safety.canAnimate(playing.remainingMs(elapsedRealtime))) return;
+                if (lights.isSessionOpen() && !lights.closeSession()) return;
+                animating = null;
+            }
+
             // The session is taken only while there is something visible to show, and reopened on
             // demand: a rule firing lands here and gets it back before the first lit frame.
             if (!lights.isSessionOpen() || priority != lights.sessionPriority()) {
@@ -526,7 +545,14 @@ public final class Engine {
             }
             lastVisibleAttemptGeneration = stateGeneration;
             lastVisibleConfig = cfg;
-            if (!lights.push(output)) return;
+            if (playing != null && !playing.attemptedAnimation) {
+                playing.attemptedAnimation = true;
+                if (dim == 1.0 && safety.canAnimate(playing.remainingMs(elapsedRealtime))) {
+                    int[][] sequence = playing.animation(elapsedRealtime);
+                    if (sequence != null && lights.animate(sequence)) animating = playing;
+                }
+            }
+            if (animating == null && !lights.push(output)) return;
             markSettled();
         }
     }
@@ -569,6 +595,7 @@ public final class Engine {
     }
 
     private void blankAndRelease(long elapsedRealtime, String why) {
+        animating = null;
         lights.forceBlack();
         if (release(why)) {
             // The reported latch survives a valid black state and session close. Borrowing only
@@ -583,6 +610,7 @@ public final class Engine {
 
     /** Releases a temporary animation trough without consuming or completing its cleanup cycle. */
     private void transientDarkAndRelease(long elapsedRealtime) {
+        animating = null;
         if (lights.isSessionOpen()) {
             if (lights.closeTransientDarkSession()) {
                 Log.i("transient dark frame — released HiLight to the system");
@@ -668,6 +696,7 @@ public final class Engine {
         if (cfg == null) return false;
         String mode = cfg.optString("mode", cfg.optString("pattern", "off"));
         switch (mode) {
+            case "sequence":
             case "breathe":
             case "blink":
             case "pulse":

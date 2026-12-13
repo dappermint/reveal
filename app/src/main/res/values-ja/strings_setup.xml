@@ -12,8 +12,8 @@
 <resources>
 
     <!-- Compact project attribution at the top of Settings. -->
-    <!-- "Made with passion and care by Dhananjay Tech" -->
-    <string name="setup_attribution">Dhananjay Tech が情熱と心を込めて作りました</string>
+    <!-- "Reveal builds on HiLight Studio by Dhananjay Tech" -->
+    <string name="setup_attribution">Reveal は Dhananjay Tech の HiLight Studio をベースにしています</string>
     <!-- "Opens Dhananjay Tech on X" -->
     <string name="setup_attribution_external">X で Dhananjay Tech を開きます</string>
 
@@ -129,7 +129,7 @@
     <string name="shizuku_error_too_old">Shizuku のバージョンが古すぎます。v12 以降が必要です</string>
     <!-- "The renderer did not match this app. Restart Shizuku and try again." -->
     <string name="shizuku_error_renderer_incompatible">レンダラーがこのアプリと一致しないため、Shizuku を再起動してください。</string>
-    <string name="shizuku_error_not_attached">Shizuku が HiLight を受け付けなかったため、アプリを再起動してください。</string>
+    <string name="shizuku_error_not_attached">Shizuku が Reveal を受け付けなかったため、アプリを再起動してください。</string>
     <!-- "Could not reach Shizuku." -->
     <string name="shizuku_unreachable">Shizuku に接続できませんでした。</string>
     <!-- "Retry" -->
@@ -173,7 +173,7 @@
     <string name="setup_notif_body">どのアプリから通知が届いたかをルールが判別できるようになります。</string>
     <!-- "Open notification access" -->
     <string name="setup_open_notif_access">通知へのアクセスを開く</string>
-    <!-- "Shows what HiLight reads from each notification. No message text." -->
+    <!-- "Shows what Reveal reads from each notification. No message text." -->
     <string name="setup_inspector_body">各通知から HiLight が読み取る内容を、本文なしで表示します。</string>
     <!-- "Notification inspector" -->
     <string name="setup_inspector_button">通知インスペクター</string>
@@ -239,8 +239,8 @@
     <!-- The self test. The channel name is also seen in the system's notification settings. -->
     <!-- "End-to-end test" -->
     <string name="setup_test_title">通し動作テスト</string>
-    <!-- "Posts a notification from this app. Add a rule for HiLight Studio first." -->
-    <string name="setup_test_body">先に HiLight Studio のルールを追加してください。</string>
+    <!-- "Posts a notification from this app. Add a rule for Reveal first." -->
+    <string name="setup_test_body">先に Reveal のルールを追加してください。</string>
     <!-- "Post test notification" -->
     <string name="setup_test_button">テスト通知を送信</string>
     <!-- "Post in 5 seconds" -->
@@ -248,10 +248,10 @@
     <!-- "Posting in %1$ds…" -->
     <string name="setup_test_countdown">あと%1$d秒で送信…</string>
     <!-- "HiLight is off. Turn it on before posting a test notification." -->
-    <string name="setup_test_blocked_hilight_off">先に HiLight をオンにしてください。</string>
+    <string name="setup_test_blocked_hilight_off">先に Reveal をオンにしてください。</string>
     <!-- "Self test" -->
     <string name="setup_selftest_channel">セルフテスト</string>
-    <!-- "HiLight self test" -->
+    <!-- "Reveal self test" -->
     <string name="setup_selftest_title">HiLight セルフテスト</string>
     <!-- "If a rule exists for this app, the LEDs just fired" -->
     <string name="setup_selftest_body">このアプリのルールがあれば、今 LED が点灯しました</string>
@@ -282,7 +282,7 @@
     <string name="setup_root_title">権限付きアクセス</string>
     <string name="setup_root_available">Root 利用可能</string>
     <string name="setup_root_active">Root 動作中</string>
-    <string name="setup_root_available_body">HiLight をオンにして、root のリクエストを許可してください。</string>
+    <string name="setup_root_available_body">Reveal をオンにして、root のリクエストを許可してください。</string>
     <string name="setup_root_requesting_body">Root 管理アプリでの許可を待っています。</string>
     <string name="setup_root_starting_body">Root アクセスで HiLight レンダラーを起動しています。</string>
     <string name="setup_root_active_body">Root を直接使用しています。</string>

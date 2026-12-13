@@ -27,8 +27,8 @@ import org.json.JSONObject;
  * This class ships inside the APK, so it can be started straight out of the installed app with no
  * file to push:
  *
- *   adb shell "CLASSPATH=$(pm path com.hilight.studio | head -1 | cut -d: -f2) \
- *              app_process / com.hilight.core.AdbHelper \
+ *   adb shell "CLASSPATH=$(pm path io.github.dappermint.reveal | head -1 | cut -d: -f2) \
+ *              app_process / com.hilight.core.RevealHelper \
  *              --instance adb-$(cat /proc/sys/kernel/random/uuid)"
  *
  * The app cannot bind a cross-UID binder to us (a shell-UID process is killed by ActivityManager as
@@ -37,15 +37,15 @@ import org.json.JSONObject;
  * File ownership matters: on external storage a file keeps its creator's UID, and a file created
  * here would be unreadable by the app. The app creates both files; we only overwrite in place.
  */
-public final class AdbHelper {
+public final class RevealHelper {
 
     private static final long POLL_MS = 100;
     private static final long STATUS_MS = 1000;
     private static final int ROOT_UID = 0;
     private static final int SHELL_UID = 2000;
     private static final String DEFAULT_DIR =
-            "/storage/emulated/0/Android/data/com.hilight.studio/files/hilight";
-    static final String SINGLETON_LOCK_PATH = "/data/local/tmp/hilight-renderer.lock";
+            "/storage/emulated/0/Android/data/io.github.dappermint.reveal/files/hilight";
+    static final String SINGLETON_LOCK_PATH = "/data/local/tmp/reveal-renderer.lock";
 
     private final File stateFile;
     private final File statusFile;
@@ -72,7 +72,7 @@ public final class AdbHelper {
             // constructed, let alone started.
             try (SingletonClaim ignored = SingletonClaim.acquire(
                     new File(SINGLETON_LOCK_PATH))) {
-                new AdbHelper(
+                new RevealHelper(
                         new File(config.dir),
                         config.owner,
                         config.instanceId,
@@ -180,7 +180,7 @@ public final class AdbHelper {
                 } catch (OverlappingFileLockException alreadyHeldInProcess) {
                     lock = null;
                 }
-                if (lock == null) throw new IOException("another AdbHelper owns the renderer lock");
+                if (lock == null) throw new IOException("another RevealHelper owns the renderer lock");
                 return new SingletonClaim(channel, lock);
             } catch (IOException | RuntimeException failure) {
                 closeQuietly(lock);
@@ -237,13 +237,13 @@ public final class AdbHelper {
         }
     }
 
-    private AdbHelper(
+    private RevealHelper(
             File dir,
             String owner,
             String requestedInstanceId,
             boolean allowInitialUnscopedVisible) {
         if (!dir.isDirectory()) {
-            Log.w("no " + dir + " yet — open HiLight Studio once so it can create the bridge files");
+            Log.w("no " + dir + " yet — open Reveal once so it can create the bridge files");
         }
         stateFile = new File(dir, "state.json");
         statusFile = new File(dir, "helper_status.json");
@@ -365,7 +365,7 @@ public final class AdbHelper {
         if (!statusFile.exists()) {
             if (now - lastStatusWarn > 10_000) {
                 lastStatusWarn = now;
-                Log.w("no " + statusFile.getName() + " — open HiLight Studio once");
+                Log.w("no " + statusFile.getName() + " — open Reveal once");
             }
             return;
         }

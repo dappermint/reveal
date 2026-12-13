@@ -1,5 +1,7 @@
 package com.hilight.core;
 
+import android.hardware.lights.ColorSequence;
+import android.hardware.lights.MultiLightEffect;
 import android.hardware.lights.Light;
 import android.hardware.lights.LightState;
 import android.os.Binder;
@@ -79,6 +81,7 @@ public final class LightsBackend {
         boolean open(int priority) throws Exception;
         boolean close() throws Exception;
         boolean set(int[] ids, int[] colors) throws Exception;
+        default boolean animate(int[][] frames) throws Exception { return false; }
 
         /** Null means this platform cannot expose effective framework state. */
         default Integer get(int id) throws Exception { return null; }
@@ -177,6 +180,21 @@ public final class LightsBackend {
         }
         Method getLightState = maybeGetLightState;
 
+        @SuppressWarnings("unchecked")
+        List<Light> available = (List<Light>) getLights.invoke(service);
+        List<Light> ring = new java.util.ArrayList<>();
+        for (Light light : available) {
+            if (light.getType() == Light.LIGHT_TYPE_APPLICATION) ring.add(light);
+        }
+        ring.sort(java.util.Comparator.comparingInt(Light::getOrdinal));
+        ids = new int[ring.size()];
+        for (int i = 0; i < ids.length; i++) {
+            Light light = ring.get(i);
+            ids[i] = light.getId();
+            minUpdatePeriodMs = Math.max(minUpdatePeriodMs, light.getMinUpdatePeriodMillis());
+        }
+        describe(available);
+
         io = new SessionIo() {
             private IBinder token;
 
@@ -211,25 +229,42 @@ public final class LightsBackend {
             }
 
             @Override
+            public boolean animate(int[][] frames) throws Exception {
+                if (token == null) return false;
+                MultiLightEffect.Builder effect = new MultiLightEffect.Builder()
+                        .setPreemptive(true).setIterations(1);
+                for (int i = 0; i < ring.size(); i++) {
+                    Light light = ring.get(i);
+                    if (!light.hasAnimationControl() || light.getOrdinal() != i ||
+                            light.getMinUpdatePeriodMillis() != Engine.FRAME_MS) return false;
+                    effect.addLightSequence(light, sequence(frames, i));
+                }
+                iface.getMethod("setLightEffect", IBinder.class, MultiLightEffect.class)
+                        .invoke(service, token, effect.build());
+                return true;
+            }
+
+            @Override
             public Integer get(int id) throws Exception {
                 if (getLightState == null) return null;
                 LightState state = (LightState) getLightState.invoke(service, id);
                 return state == null ? null : state.getColor();
             }
         };
+    }
 
-        @SuppressWarnings("unchecked")
-        List<Light> all = (List<Light>) getLights.invoke(service);
-        int n = 0;
-        for (Light l : all) if (l.getType() == Light.LIGHT_TYPE_APPLICATION) n++;
-        ids = new int[n];
-        int k = 0;
-        for (Light l : all) {
-            if (l.getType() != Light.LIGHT_TYPE_APPLICATION) continue;
-            ids[k++] = l.getId();
-            minUpdatePeriodMs = Math.max(minUpdatePeriodMs, l.getMinUpdatePeriodMillis());
+    static ColorSequence sequence(int[][] frames, int channel) {
+        ColorSequence.Builder sequence = new ColorSequence.Builder()
+                .setInterpolationMode(ColorSequence.INTERPOLATION_MODE_NONE)
+                .addControlPoint(0, frames[0][channel]);
+        int last = 0;
+        for (int i = 1; i < frames.length; i++) {
+            if (i == frames.length - 1 || frames[i][channel] != frames[last][channel]) {
+                sequence.addControlPoint((i - last) * Engine.FRAME_MS, frames[i][channel]);
+                last = i;
+            }
         }
-        describe(all);
+        return sequence.build();
     }
 
     /**
@@ -498,15 +533,28 @@ public final class LightsBackend {
 
     /** Pushes one frame. [colors] is indexed per LED; a shorter array is repeated. */
     public boolean push(int[] colors) {
-        boolean visible = FrameVisibility.isVisible(colors);
-        if (visible && !lastAcceptedFrameVisible && !unreleasedFatal) {
+        if (FrameVisibility.isVisible(colors)) noteVisibleAttempt();
+        return pushRaw(colors, true);
+    }
+
+    boolean animate(int[][] frames) {
+        if (!sessionOpen || sessionIoFailed || unreleasedFatal || io == null) return false;
+        noteVisibleAttempt();
+        try {
+            return io.animate(frames);
+        } catch (Exception | LinkageError e) {
+            Log.w("Native effect unavailable, using frames: " + e);
+            return false;
+        }
+    }
+
+    private void noteVisibleAttempt() {
+        if (!lastAcceptedFrameVisible && !unreleasedFatal) {
             // Arm before crossing Binder. A failed call is ambiguous: it cannot prove that neither
             // LightsService nor the vendor driver observed the attempted visible frame.
             beginVisibleCycle();
             lastAcceptedFrameVisible = true;
         }
-        boolean accepted = pushRaw(colors, true);
-        return accepted;
     }
 
     private boolean pushRaw(int[] colors, boolean closeOnFailure) {

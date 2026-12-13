@@ -174,7 +174,7 @@ class RootCommandTest {
     }
 
     private fun helper(instance: String) = listOf(
-        "app_process", "/", "com.hilight.core.AdbHelper", "--owner", "root", "--instance", instance,
+        "app_process", "/", "com.hilight.core.RevealHelper", "--owner", "root", "--instance", instance,
     )
 
     @Test
@@ -201,8 +201,8 @@ class RootCommandTest {
     fun `other app process classes and helper names inside unrelated arguments are harmless`() {
         val (code, signals) = runStop(mapOf(
             9876 to listOf("/system/bin/app_process64", "/", "another.JavaClass"),
-            9877 to listOf("sh", "-c", "app_process / com.hilight.core.AdbHelper"),
-            9878 to listOf("app_process / com.hilight.core.AdbHelper"),
+            9877 to listOf("sh", "-c", "app_process / com.hilight.core.RevealHelper"),
+            9878 to listOf("app_process / com.hilight.core.RevealHelper"),
         ))
         assertEquals(0, code)
         assertEquals("", signals)
@@ -210,7 +210,7 @@ class RootCommandTest {
 
     @Test
     fun `legacy helper without instance is stopped only through the legacy identity path`() {
-        val legacy = listOf("app_process", "/", "com.hilight.core.AdbHelper", "--owner", "root", "--dir", "/bridge")
+        val legacy = listOf("app_process", "/", "com.hilight.core.RevealHelper", "--owner", "root", "--dir", "/bridge")
         val (code, signals) = runStop(mapOf(4321 to legacy), instance = "")
         assertEquals(0, code)
         assertEquals("-TERM 4321\n", signals)
@@ -283,7 +283,7 @@ class RootCommandTest {
     @Test
     fun `root launch is detached and explicitly owned`() {
         val start = RootCommand.start(
-            "/storage/emulated/0/Android/data/com.hilight.studio/files/hilight",
+            "/storage/emulated/0/Android/data/io.github.dappermint.reveal/files/hilight",
             "root-instance-1",
             "/data/app/play/base.apk",
         )
@@ -344,7 +344,7 @@ class RootCommandTest {
     fun `adb stop rejects a root-owned helper with the same entry point`() {
         val stop = RootCommand.stopBody(4321, "adb")
 
-        assertTrue(stop.contains("com.hilight.core.AdbHelper"))
+        assertTrue(stop.contains("com.hilight.core.RevealHelper"))
         assertTrue(stop.contains("! printf"))
         assertTrue(stop.contains("--owner root"))
         assertTrue(stop.contains("kill -TERM 4321"))

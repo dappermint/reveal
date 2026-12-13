@@ -87,13 +87,13 @@
     <string name="chat_scope_whole_app">All notifications from %1$s</string>
     <string name="chat_scope_whole_app_hint">Any chat, any sender.</string>
     <string name="chat_scope_one_chat">One contact or chat</string>
-    <string name="chat_scope_one_chat_hint">A colour for them alone, chosen from the chats HiLight has seen.</string>
+    <string name="chat_scope_one_chat_hint">A colour for them alone, chosen from the chats Reveal has seen.</string>
 
     <!-- The chat picker. %1$s is the app throughout. -->
     <string name="chat_picker_title">Choose a chat</string>
     <string name="chat_picker_intro">Which chat in %1$s this rule watches.</string>
-    <string name="chat_seen_list_header">Chats HiLight has seen, newest first.</string>
-    <string name="chat_no_chats_yet">No chats to list yet: HiLight has not seen a message from %1$s.</string>
+    <string name="chat_seen_list_header">Chats Reveal has seen, newest first.</string>
+    <string name="chat_no_chats_yet">No chats to list yet: Reveal has not seen a message from %1$s.</string>
     <string name="chat_badge_group">Group</string>
     <string name="chat_last_message">Last message %1$s</string>
 
@@ -118,8 +118,8 @@
          "Listening" over a listener the system has disabled is the most misleading thing this
          dialog could do, so it says the opposite plainly. -->
     <string name="chat_not_listening">Not listening</string>
-    <string name="chat_no_access_title">HiLight cannot watch for the next message yet.</string>
-    <string name="chat_no_access_body">HiLight sees no notifications without notification access.</string>
+    <string name="chat_no_access_title">Reveal cannot watch for the next message yet.</string>
+    <string name="chat_no_access_body">Reveal sees no notifications without notification access.</string>
     <string name="chat_open_notification_access">Open notification access</string>
 
     <!-- Told when a chat or a contact cannot be turned into a rule at all -->
@@ -177,7 +177,7 @@
     <string name="privacy_microphone_hint">Signals while an app is recording audio.</string>
     <string name="privacy_camera_hint">Signals while an app is using the camera.</string>
     <string name="privacy_card_summary">%1$s light · %2$s rest</string>
-    <string name="privacy_observation_note">HiLight uses Android\'s privacy indicator and never reads recordings.</string>
+    <string name="privacy_observation_note">Reveal uses Android\'s privacy indicator and never reads recordings.</string>
     <string name="privacy_light_time">Light time</string>
     <string name="privacy_allow_long_light">Allow more than 30 seconds</string>
     <string name="privacy_long_warn_first_title">Light longer than 30 seconds?</string>

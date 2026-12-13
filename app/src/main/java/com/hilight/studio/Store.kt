@@ -1,5 +1,9 @@
 package com.hilight.studio
 
+import android.app.NotificationManager
+import io.github.dappermint.reveal.sdk.Effect
+import io.github.dappermint.reveal.sdk.Frame
+import io.github.dappermint.reveal.sdk.Reveal.Status
 import android.content.Context
 import android.content.Intent
 import android.os.Handler
@@ -488,6 +492,7 @@ class Store private constructor(private val app: Context) {
     private var activeAlertOwner: String? = null
     private var activeAlertFaceDownGated = false
     private var activeAlertScreenOffGated = false
+    private var sdkEnd: ((Boolean) -> Unit)? = null
     private var alertExpiry: Runnable? = null
     private var stateRevision = SystemClock.elapsedRealtime()
     private var rootTransition = false
@@ -578,6 +583,7 @@ class Store private constructor(private val app: Context) {
                 addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_SCREEN_OFF)
                 addAction(Intent.ACTION_USER_PRESENT)
+                addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
                 addAction(Intent.ACTION_POWER_CONNECTED)
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
                 addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
@@ -891,6 +897,7 @@ class Store private constructor(private val app: Context) {
     fun setRespectDnd(v: Boolean) {
         _respectDnd.value = v
         prefs.edit().putBoolean("respectDnd", v).apply()
+        if (activeAlertSource == AlertSource.SDK && sdkDndBlocked()) stopSdk()
     }
 
     fun setPriority(v: Int) {
@@ -1429,6 +1436,7 @@ class Store private constructor(private val app: Context) {
         screenOffGated: Boolean = false,
         owner: String? = null,
     ) {
+        if (source != AlertSource.SDK) finishSdk(false)
         activeAlert = alert
         activeAlertSource = source
         activeAlertOwner = owner
@@ -1443,14 +1451,15 @@ class Store private constructor(private val app: Context) {
         alertExpiry?.let { main.removeCallbacks(it) }
         val r = Runnable {
             alertExpiry = null
-            releaseAlert()
+            releaseAlert(completed = true)
         }
         alertExpiry = r
-        main.postDelayed(r, durationMs.toLong() + 150)
+        main.postDelayed(r, durationMs.toLong() + if (source == AlertSource.SDK) 0 else 150)
     }
 
     /** Drops the top layer and re-pushes whatever sits underneath it. */
-    private fun releaseAlert() {
+    private fun releaseAlert(completed: Boolean = false) {
+        finishSdk(completed)
         activeAlert = null
         activeAlertSource = null
         activeAlertOwner = null
@@ -1532,6 +1541,40 @@ class Store private constructor(private val app: Context) {
             owner = owner,
         )
         return true
+    }
+
+    private fun sdkDndBlocked(): Boolean = _respectDnd.value && dndBlocksSignals(
+        app.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter
+    )
+
+    internal fun sdkStatus(): Status {
+        if (!_enabled.value) return Status.DISABLED
+        if (activeAlert != null && activeAlertSource != AlertSource.SDK) return Status.BUSY
+        refreshStatus()
+        val status = _status.value
+        if (status.alive && status.ledCount != Frame.CHANNELS) return Status.UNSUPPORTED
+        if (!isRendererConnectedForUi(status)) return Status.OFFLINE
+        if (status.resting || guardState().suppression() != null || sdkDndBlocked()) return Status.SUPPRESSED
+        return Status.READY
+    }
+
+    internal fun playSdk(effect: Effect, onEnd: (Boolean) -> Unit) {
+        sdkEnd = onEnd
+        holdAlert(
+            Bridge.sdkAlert(Bridge.nextAlertId(), SystemClock.elapsedRealtime(), effect),
+            durationMs = effect.durationMs(), arm = false, preview = null, source = AlertSource.SDK,
+            faceDownGated = _faceDownOnly.value, screenOffGated = _screenOffOnly.value,
+        )
+    }
+
+    internal fun stopSdk() {
+        if (activeAlertSource == AlertSource.SDK) cancelAlert()
+    }
+
+    private fun finishSdk(completed: Boolean) {
+        val finish = sdkEnd
+        sdkEnd = null
+        finish?.invoke(completed)
     }
 
     internal fun hasActiveAlert(): Boolean = activeAlert != null
@@ -1678,6 +1721,7 @@ class Store private constructor(private val app: Context) {
     fun refreshSuppression(armOnRelease: Boolean = false) {
         val was = _suppression.value
         val now = suppressionNow()
+        if (activeAlertSource == AlertSource.SDK && (now != null || sdkDndBlocked())) stopSdk()
         if (was != now) {
             _suppression.value = now
             pushCurrent(arm = armOnRelease && now == null)
@@ -1691,6 +1735,11 @@ class Store private constructor(private val app: Context) {
         arm: Boolean = true,
         manualBlackClearRequestId: Long? = null,
     ) {
+        // A pending transport change may still reference a cancelled or superseded SDK request.
+        if (alert?.optString("source") == AlertSource.SDK.key && alert !== activeAlert) {
+            pushCurrent(arm = false)
+            return
+        }
         if (shizuku.unresolvedIncompatibleRenderer.value) {
             val previousRequestId = pendingHandoff?.manualBlackClearRequestId
             val nextRequestId = coalescedManualCleanupRequestId(
@@ -1724,7 +1773,7 @@ class Store private constructor(private val app: Context) {
         // also bypasses face-down-only so a person can test while looking at the screen; notification
         // alerts, privacy output and every non-orientation guard remain fully gated.
         val blocked = guards.outputSuppression(
-            hasTransientAlert = activeAlert != null,
+            hasTransientAlert = activeAlert != null && activeAlertSource != AlertSource.SDK,
             activeAlertSource = activeAlertSource,
         )
         val rendererEnabled = enabled && blocked == null

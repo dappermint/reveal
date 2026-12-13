@@ -95,8 +95,8 @@ private const val ADB_PHONE_RESET =
         "x=${'$'}{1##*/}; if { { [ \"${'$'}x\" = app_process ] || " +
         "[ \"${'$'}x\" = app_process32 ] || [ \"${'$'}x\" = app_process64 ]; } && " +
         "[ \"${'$'}{2:-x}\" = / ] && " +
-        "[ \"${'$'}{3:-x}\" = com.hilight.core.AdbHelper ]; } || " +
-        "[ \"${'$'}{1:-x}\" = com.hilight.studio:hilight ]; then " +
+        "[ \"${'$'}{3:-x}\" = com.hilight.core.RevealHelper ]; } || " +
+        "[ \"${'$'}{1:-x}\" = io.github.dappermint.reveal:hilight ]; then " +
         "kill -TERM ${'$'}p 2>/dev/null || exit 1; live=1; fi; done; " +
         "[ -n \"${'$'}live\" ] && sleep 0.1; i=${'$'}((i + 1)); done; " +
         "[ -z \"${'$'}live\" ] || exit 1"
@@ -114,8 +114,8 @@ private const val ADB_PHONE_RESET_CMD =
         "x=${'$'}{1##*/}; if { { [ ${'$'}x = app_process ] || " +
         "[ ${'$'}x = app_process32 ] || [ ${'$'}x = app_process64 ]; } && " +
         "[ ${'$'}{2:-x} = / ] && " +
-        "[ ${'$'}{3:-x} = com.hilight.core.AdbHelper ]; } || " +
-        "[ ${'$'}{1:-x} = com.hilight.studio:hilight ]; then " +
+        "[ ${'$'}{3:-x} = com.hilight.core.RevealHelper ]; } || " +
+        "[ ${'$'}{1:-x} = io.github.dappermint.reveal:hilight ]; then " +
         "kill -TERM ${'$'}p 2>/dev/null || exit 1; live=1; fi; done; " +
         "[ ${'$'}live = 1 ] && sleep 0.1; i=${'$'}((i + 1)); done; " +
         "[ ${'$'}live = 0 ] || exit 1"
@@ -139,17 +139,17 @@ const val ADB_RESET =
 const val ADB_COMMAND =
     "adb shell '$ADB_PHONE_RESET; " +
         "instance=adb-${'$'}(cat /proc/sys/kernel/random/uuid); " +
-        "CLASSPATH=${'$'}(pm path com.hilight.studio | head -1 | cut -d: -f2) " +
-        "nohup app_process / com.hilight.core.AdbHelper --owner adb " +
-        "--instance \"${'$'}instance\" --exclusive > /data/local/tmp/hilight.log 2>&1 &'"
+        "CLASSPATH=${'$'}(pm path io.github.dappermint.reveal | head -1 | cut -d: -f2) " +
+        "nohup app_process / com.hilight.core.RevealHelper --owner adb " +
+        "--instance \"${'$'}instance\" --exclusive > /data/local/tmp/reveal.log 2>&1 &'"
 
 /** The same pair for Windows Command Prompt, which does not understand single quotes. */
 const val ADB_COMMAND_CMD =
     "adb shell \"$ADB_PHONE_RESET_CMD; " +
         "instance=adb-${'$'}(cat /proc/sys/kernel/random/uuid); " +
-        "CLASSPATH=${'$'}(pm path com.hilight.studio | head -1 | cut -d: -f2) " +
-        "nohup app_process / com.hilight.core.AdbHelper --owner adb " +
-        "--instance ${'$'}instance --exclusive > /data/local/tmp/hilight.log 2>&1 &\""
+        "CLASSPATH=${'$'}(pm path io.github.dappermint.reveal | head -1 | cut -d: -f2) " +
+        "nohup app_process / com.hilight.core.RevealHelper --owner adb " +
+        "--instance ${'$'}instance --exclusive > /data/local/tmp/reveal.log 2>&1 &\""
 
 @Composable
 fun SetupScreen(store: Store) {
@@ -247,6 +247,8 @@ fun SetupScreen(store: Store) {
             delay(1500)
         }
     }
+
+    io.github.dappermint.reveal.ClientAccessCard()
 
     val attribution = stringResource(R.string.setup_attribution)
     val attributionLink = stringResource(R.string.setup_attribution_external)
@@ -997,7 +999,7 @@ private fun postSelfTestNotification(ctx: Context) {
         android.app.Notification.Builder(ctx, "selftest")
             .setContentTitle(ctx.getString(R.string.setup_selftest_title))
             .setContentText(ctx.getString(R.string.setup_selftest_body))
-            .setSmallIcon(R.drawable.hilight_logo)
+            .setSmallIcon(R.drawable.reveal_mono)
             .setAutoCancel(true)
             .build()
     )

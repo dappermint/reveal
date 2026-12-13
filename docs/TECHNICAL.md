@@ -1,4 +1,6 @@
-# Technical deep dive
+# Upstream HiLight Studio technical notes
+
+> These notes describe the original hardware findings, tests and package names. For Reveal setup and its client protocol see the [project guide](../README.md) and [SDK reference](SDK.md).
 
 This is the implementation detail that doesn't belong in the main [README](../README.md): how
 the renderer gets privileged access, what the hardware actually is, and what's been verified on a

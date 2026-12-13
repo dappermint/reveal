@@ -71,7 +71,7 @@
     <!-- Quick Settings tile. Its label is set from the service, not taken from the manifest, because
          a tile has room for the feature name and not the full app name. tile_off is the state of the
          array rather than the name of the Off pattern, so it stays a string of its own. -->
-    <string name="tile_label">HiLight</string>
+    <string name="tile_label">Reveal</string>
     <string name="tile_no_renderer">No renderer</string>
     <string name="tile_off">Off</string>
     <string name="tile_resting">Resting</string>

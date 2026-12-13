@@ -2,6 +2,6 @@
     <string name="setup_test_blocked_dnd">The test is paused by Do Not Disturb.</string>
     <string name="setup_quiet_by_day">Set hours for each day</string>
     <string name="setup_quiet_by_day_note">Overnight hours run into the next morning, even if that day is off.</string>
-    <string name="setup_test_needs_listener">Enable notification access for HiLight before testing.</string>
-    <string name="setup_test_needs_notifications">Allow HiLight notifications and its Test notification channel before testing.</string>
+    <string name="setup_test_needs_listener">Enable notification access for Reveal before testing.</string>
+    <string name="setup_test_needs_notifications">Allow Reveal notifications and its Test notification channel before testing.</string>
 </resources>

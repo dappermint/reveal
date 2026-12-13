@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.json.JSONObject;
+import io.github.dappermint.reveal.sdk.Effect;
+import io.github.dappermint.reveal.sdk.Frame;
 import org.junit.Test;
 
 public final class EngineReleaseTest {
@@ -736,6 +738,103 @@ public final class EngineReleaseTest {
     }
 
     @Test
+    public void revealTimelineHonorsTransportDelayDimmingAndExpiry() throws Exception {
+        Rig rig = new Rig();
+        rig.finishStartupCycle();
+        Engine engine = rig.newEngine();
+        rig.rendererClock.now = 50500;
+        Effect effect =
+                new Effect.Builder()
+                        .fade(Frame.BLACK,
+                                Frame.fill(0xff0000), 1000).build();
+        JSONObject request = new JSONObject().put("enabled", true).put("dim", 0.5)
+                .put("alert", new JSONObject().put("id", 1).put("source", "sdk")
+                        .put("pattern", "sequence").put("startedAt", 50000)
+                        .put("sequence", new org.json.JSONArray(effect.encode())));
+        engine.setState(request.toString());
+        rig.tick(engine, 0, 50500);
+        assertEquals(0xff400000, rig.io.lastColor());
+        rig.tick(engine, 0, 51000);
+        assertFalse(rig.lights.isSessionOpen());
+        engine.setState(request.toString());
+        rig.tick(engine, 0, 51100);
+        assertFalse(rig.lights.isSessionOpen());
+        request.getJSONObject("alert").put("startedAt", 51100).put("sequence", new org.json.JSONArray("[1]"));
+        engine.setState(request.toString());
+        rig.tick(engine, 0, 51200);
+        assertFalse(rig.lights.isSessionOpen());
+    }
+
+    private static String sdkState(Effect effect) throws Exception {
+        return new JSONObject().put("enabled", true)
+                .put("alert", new JSONObject().put("id", 32).put("source", "sdk")
+                        .put("pattern", "sequence").put("startedAt", 0)
+                        .put("sequence", new org.json.JSONArray(effect.encode()))).toString();
+    }
+
+    @Test
+    public void animationUsesRemainingTimeEndsBlackAndReleasesOnStop() throws Exception {
+        Rig rig = new Rig();
+        rig.finishStartupCycle();
+        rig.io.nativeEffects = true;
+        Engine engine = rig.newEngine();
+        Effect effect = Effect.rotate(Frame.BLACK.with(0, 0xff0000), 125, false, 2);
+        rig.rendererClock.now = 130;
+        engine.setState(sdkState(effect));
+        rig.tick(engine, 0, 130);
+        rig.tick(engine, 0, 163);
+        assertEquals(1, rig.io.animationAttempts);
+        assertEquals(1 + (2000 - 130) / 33, rig.io.frames.length);
+        assertEquals(0xffff0000, rig.io.frames[0][1]);
+        assertFalse(FrameVisibility.isVisible(rig.io.frames[rig.io.frames.length - 1]));
+        assertTrue(rig.io.firstColors.isEmpty());
+        assertTrue(rig.lights.isSessionOpen());
+        engine.setState("{}");
+        rig.tick(engine, 0, 196);
+        assertFalse(rig.lights.isSessionOpen());
+        assertEquals(ForcedBlackClear.CANONICAL_COLOR, rig.io.lastColor());
+    }
+
+    @Test
+    public void rejectedAnimationFallsBackOnceAndBlackGapsAlwaysRelease() throws Exception {
+        Rig rig = new Rig();
+        rig.finishStartupCycle();
+        Engine engine = rig.newEngine();
+        engine.setState(sdkState(Effect.rotate(Frame.BLACK.with(0, 0xff0000), 125, false, 1)));
+        rig.tick(engine, 0, 0);
+        assertEquals(0xffff0000, rig.io.lastColor());
+        rig.tick(engine, 0, 150);
+        assertEquals(0xff000000, rig.io.lastColor());
+        assertEquals(1, rig.io.animationAttempts);
+        Rig blink = new Rig();
+        blink.finishStartupCycle();
+        blink.io.nativeEffects = true;
+        engine = blink.newEngine();
+        engine.setState(sdkState(Effect.blink(Frame.fill(0xff), 200, 200, 3)));
+        blink.tick(engine, 0, 0);
+        assertEquals(0, blink.io.animationAttempts);
+        assertEquals(0xff0000ff, blink.io.lastColor());
+        blink.tick(engine, 0, 210);
+        assertFalse(blink.lights.isSessionOpen());
+    }
+
+    @Test
+    public void nativeEffectsCannotCrossDutyOrTaperLimits() throws Exception {
+        for (SafetyGuard guard : new SafetyGuard[]{
+                new SafetyGuard(1000, 0.5, 10000, 1000, 0.5),
+                new SafetyGuard(10000, 0.5, 700, 1000, 0.5)}) {
+            Rig rig = new Rig();
+            rig.finishStartupCycle();
+            rig.io.nativeEffects = true;
+            Engine engine = new Engine(rig.lights, rig.rendererClock, guard);
+            engine.setState(sdkState(Effect.hold(Frame.fill(0xff), 800)));
+            rig.tick(engine, 0, 0);
+            assertEquals(0, rig.io.animationAttempts);
+            assertEquals(0xff0000ff, rig.io.lastColor());
+        }
+    }
+
+    @Test
     public void backwardWallClockCannotExtendAlertOrAmbientDeadlines() throws Exception {
         Rig rig = new Rig();
         rig.finishStartupCycle();
@@ -901,6 +1000,18 @@ public final class EngineReleaseTest {
 
     private static final class FakeIo implements LightsBackend.SessionIo {
         int closes;
+        boolean nativeEffects;
+        int animationAttempts;
+        int[][] frames;
+
+        @Override
+        public boolean animate(int[][] frames) {
+            animationAttempts++;
+            if (!nativeEffects) return false;
+            this.frames = frames;
+            return true;
+        }
+
         boolean acceptWrites = true;
         boolean acceptClose = true;
         final List<Integer> priorities = new ArrayList<>();
